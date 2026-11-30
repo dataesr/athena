@@ -17,6 +17,9 @@ Sources, jointes sur le ROR :
     pas d'entité bibliométrique (ajoutés avec nb_articles = 0, hors sélecteur) ;
   - les prix, si prix.compute_prix() a été lancé (<PRIX_DIR>/prix_entites.parquet) :
     nombre de lauréats des entités déjà présentes (aucune entité ajoutée).
+  - les startups, si startups.compute_startups() a été lancé
+    (<DATA_DIR>/innovation/startups_entites.parquet) : ROR absents du registre,
+    sans modifier le sélecteur commun.
 
 Une ligne par entité (construire_entites) :
   entite_id                ROR court, code ISO du pays, ou MONDE
@@ -187,12 +190,12 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
         raise FileNotFoundError(f"{f_ent} absent : lancer compute_indicators()")
     ent = duckdb.sql(f"SELECT * FROM read_parquet('{f_ent}')").df()
     ent["nom_openalex"] = ent["nom"]
+    rors_biblio = set(ent["entite_id"])
 
     # --- Bourses ERC : taille, et établissements sans entité bibliométrique ------------
     f_erc = Path(erc_dir) / "erc_entites.parquet" if erc_dir else None
     ent["nb_candidatures_erc"] = pd.NA
     pays_erc = set()
-    seulement_erc = pd.Series(False, index=ent.index)
     if f_erc is not None and f_erc.exists():
         erc = duckdb.sql(f"SELECT * FROM read_parquet('{f_erc}')").df()
         f_meta = Path(erc_dir) / "erc_meta.json"
@@ -210,7 +213,6 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
                 "nb_structures_rattachees": 0, "nom_openalex": None,
                 "nb_candidatures_erc": ajout["nb_candidatures"]})
             ent = pd.concat([ent, ajout], ignore_index=True)
-            seulement_erc = pd.Series([False] * (len(ent) - len(ajout)) + [True] * len(ajout))
             if verbose:
                 print(f"ERC : {len(ajout):,} entités sans données bibliométriques ajoutées "
                       f"(dont {int(ajout['pays_code'].isin(PAYS_FR).sum())} établissements français)")
@@ -218,6 +220,34 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
     # entité présente seulement par des lauréats arrivés d'ailleurs : aucune candidature -> null
     ent.loc[ent["nb_candidatures_erc"] == 0, "nb_candidatures_erc"] = pd.NA
     ent["pays_compare_erc"] = (ent["entite_type"] == "pays") & ent["entite_id"].isin(pays_erc)
+
+    # --- Startups : établissements absents des données bibliométriques et ERC --------
+    f_startups = data_dir / "innovation" / "startups_entites.parquet"
+    f_effectifs_startups = data_dir / "innovation" / "startups.parquet"
+    if f_effectifs_startups.exists() and f_startups.exists():
+        startups = duckdb.sql(f"SELECT entite_id, nom FROM read_parquet('{f_startups}')").df()
+        if startups["entite_id"].isna().any() or startups["entite_id"].duplicated().any():
+            raise ValueError(f"{f_startups} : identifiants d'entités absents ou en double")
+        ajout = startups[~startups["entite_id"].isin(set(ent["entite_id"]))]
+        if len(ajout):
+            ajout = pd.DataFrame({
+                "entite_id": ajout["entite_id"], "entite_type": "etablissement", "nom": ajout["nom"],
+                "pays_code": None, "type_openalex": None, "nb_articles": 0,
+                "pays_compare": False, "tutelles": [[] for _ in range(len(ajout))],
+                "nb_structures_rattachees": 0, "nom_openalex": None,
+                "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
+            })
+            ent = pd.concat([ent, ajout], ignore_index=True)
+        france = duckdb.sql(f"SELECT 1 FROM read_parquet('{f_effectifs_startups}') "
+                            "WHERE entite_type = 'pays' AND entite_id = 'FR' LIMIT 1").fetchone()
+        if france and "FR" not in set(ent["entite_id"]):
+            ent = pd.concat([ent, pd.DataFrame([{
+                "entite_id": "FR", "entite_type": "pays", "nom": "France",
+                "pays_code": "FR", "type_openalex": None, "nb_articles": 0,
+                "pays_compare": False, "tutelles": [], "nb_structures_rattachees": 0,
+                "nom_openalex": None, "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
+            }])], ignore_index=True)
+    ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
 
     # --- Prix : taille (les établissements présents seulement dans les prix, souvent des
     # laboratoires cités comme affiliation, ne sont pas ajoutés au registre) -----------
@@ -301,8 +331,7 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
     if sel is not None:
         dedans |= fr & ent["entite_id"].isin(set(sel.loc[~sel["exclure"], "ror"]))
         dedans &= ~ent["entite_id"].isin(set(sel.loc[sel["exclure"], "ror"]))
-    dedans &= ~seulement_erc      # sélecteur inchangé : seulement les entités bibliométriques
-                                  # (pas celles ajoutées par les ERC)
+    dedans &= ent["entite_id"].isin(rors_biblio)  # sélecteur commun inchangé
     if ordre == "fichier" and sel is not None:
         rang = {r: k for k, r in enumerate(sel["ror"])}
         cle = ent["entite_id"].map(rang).fillna(len(rang)) * 1e12 - ent["nb_articles"]

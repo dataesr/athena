@@ -34,6 +34,30 @@ publication des limites et aucun résultat manquant présenté comme zéro. La
 présence d'une source dans scanR ne garantit ni son exhaustivité, ni le droit de
 redistribution de ses données détaillées ou agrégées.
 
+### Lecture pour la décision publique
+
+Le tableau de bord doit aider à répondre à quatre questions distinctes :
+
+1. **Production de connaissances valorisables** : quelles technologies issues de
+   la recherche française donnent lieu à des inventions protégées et dans quels
+   domaines ?
+2. **Passage de la recherche à l'usage** : quelles collaborations public-privé,
+   licences, créations d'entreprises issues de la recherche ou autres voies de
+   transfert sont observées ?
+3. **Capacité à changer d'échelle** : ces résultats attirent-ils des partenaires
+   et financements, se maintiennent-ils dans le temps et atteignent-ils des
+   marchés ou des usages ?
+4. **Positionnement international** : comment évoluent la part et la
+   spécialisation de la France, à périmètre et couverture comparables ?
+
+Un nombre de startups, de brevets ou de projets est un volume d'activité, pas à
+lui seul une mesure d'impact, de qualité, d'additionnalité des financements
+publics ou de retombées économiques. Présenter un tableau de bord équilibré :
+résultats, liens avec la recherche, trajectoires et comparaison, avec
+définitions, dénominateurs et état de couverture. Les créations de startups ESR
+et les participations à Horizon Europe sont des signaux utiles, mais ne
+représentent pas à elles seules l'innovation de la recherche française.
+
 ## 2. Ce que fait déjà Athena
 
 Les éléments ci-dessous sont les points d'appui réels du dépôt :
@@ -118,7 +142,7 @@ l'indicateur est marqué **indisponible pour ce panel**, pas zéro.
 | Publication     | Topic principal du work OpenAlex apparié, puis table Athena existante               | Disponible après appariement et contrôle du périmètre                                 |
 | Brevet          | CPC natif pour la navigation technologique ; correspondance CPC → ERC expérimentale | À construire et valider : CPC est une classification technologique, pas disciplinaire |
 | Projet Pilier 2 | Aucun panel ERC présumé ; texte et nomenclature du programme comme pistes           | À construire et valider ; un cluster n'est pas un panel ERC                           |
-| Startup         | Aucune affectation initiale                                                         | Non classée ; liens PI → brevet ou secteur BPI à explorer, non probants par défaut    |
+| Startup         | `secteur` et `secteur_deeptech` BPI pour segmenter l'activité de l'entreprise ; pas d'affectation ERC directe | Non classée par défaut : secteur économique et discipline de recherche ne sont pas équivalents ; une correspondance exploratoire doit être validée et pouvoir s'abstenir |
 
 Pour les brevets et projets, comparer une table explicite plusieurs-à-plusieurs
 CPC/discipline ou un classifieur fondé sur titre et résumé, éventuellement
@@ -160,7 +184,8 @@ statistique ou juridique.
 | [Horizon Europe — entités](https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-horizon-projects-entities/) | Source déjà utilisée par `horizon.py`, une ligne de participation ; `pilier_code`, `call_year`, identifiants et pays ; le champ source `fund_eur` est la contribution en euros | Accès API observé sans authentification, mais métadonnée `visibility=domain` : confirmer la pérennité d'accès et les droits de redistribution. `horizon.py` ne garde pas encore `fund_eur` dans ses données normalisées. Horizon Europe uniquement, pas de rétropolation Horizon 2020. |
 | `scanr-publications`                                                                                                         | `structured_acknowledgments.private_companies`, noms, mentions, rôles ; identifiants externes dont DOI                                                                         | Un exemple observé contient un rôle `funding`, ce qui ne prouve pas que toutes les mentions sont des financements. Couverture, méthode d'extraction, taux d'erreur, droits et identifiants OpenAlex à vérifier.                                                                        |
 | [Startups ESR](https://data.enseignementsup-recherche.gouv.fr/explore/assets/fr-esr-startup-esr-france/)                     | SIREN, date de création, structures liées, actifs, accompagnement, statut et observation                                                                                       | Licence Ouverte v2.0 selon la pièce jointe. Recensement ONR depuis 2012, complété par IRP et SATT ; couverture variable et délai de repérage.                                                                                                                                          |
-| `fr-bpi-data-perimetres-startups`                                                                                            | Selon la demande : SIREN, date d'entrée, secteurs, indicateurs deeptech/greentech/industrie                                                                                    | Jeu privé, disponibilité et droits inconnus ; le traitement public doit fonctionner sans lui. Une date d'entrée dans le périmètre n'est pas une date de création.                                                                                                                      |
+| [`fr-bpi-data-perimetres-startups`](fr-bpi-data-perimetres-startups.csv)                                                     | Copie locale fournie le 27 novembre 2026 : SIREN, `date_entree`, `secteur`, `secteur_deeptech`, indicateurs deeptech/greentech/industrie et champs de millésime                 | Accès ODS privé via `ODS_API_KEY` confirmé par l'utilisateur ; publication des agrégats autorisée, licence exacte à confirmer. Sans clé, l'API répond 404. La date d'entrée n'est pas une date de création ; le calcul ne dépend pas de la copie locale. |
+| Jeux BPI de financement et de levées (`fr-bpi-data-financement-entreprises`, `fr-bpi-data-levees-de-fonds`)                 | SIREN, événement et date, montants, devise et catégorie/type de financement selon le jeu                                                                                      | Copies locales de travail ; couverture, droits, complétude, doublons entre jeux et sens des montants à qualifier. Un événement recensé ne prouve ni le versement, ni son lien avec une recherche ESR. Ne pas additionner des totaux de tours répétés sur plusieurs lignes. |
 | Labcom, Carnot, Cifre, CIR                                                                                                   | Besoins recensés par la note DGRI                                                                                                                                              | Sources, champs, rattachements et droits à obtenir ; pas d'indicateur publié par défaut.                                                                                                                                                                                               |
 
 ### 4.1 Résultats de la qualification initiale (18 novembre 2026)
@@ -302,6 +327,70 @@ et leurs séparateurs documentés, valide chaque SIRET sur 14 chiffres et échou
 si une colonne indispensable manque. Il ne joint jamais `structures_liees`
 par position à `structures_liees_id`.
 
+#### Qualification BPI et faisabilité ERC (27 novembre 2026)
+
+La copie locale [`fr-bpi-data-perimetres-startups.csv`](fr-bpi-data-perimetres-startups.csv)
+a été lue comme CSV séparé par `;`. Elle comporte 10 989 lignes et 10 989
+SIREN principaux non vides et distincts ; deux valeurs ont huit chiffres et
+ne satisfont donc pas le format SIREN attendu ; leur origine (dont une
+éventuelle perte de zéro initial) reste à vérifier, sans correction automatique.
+`date_entree` manque sur 3 907 lignes.
+Toutes les lignes portent `eventdate=2026-10-01` : c'est un millésime de
+collecte, pas une série historique. Le champ `secteur` a 14 libellés, dont
+« Non sectorisée » ; 3 546 lignes (32,3 %) ont `deeptech=True`, toutes avec
+un `secteur_deeptech` renseigné parmi cinq catégories. Les indicateurs
+`greentech`, `industrie` et `esr` sont également présents.
+
+Les 4 691 valeurs distinctes renseignées dans `sirenStartup` sont toutes
+retrouvées dans le champ principal `siren`, ce qui fournit une piste de
+jointure exacte pour le sous-ensemble correspondant. Ce contrôle est
+syntaxique et interne à la copie BPI : il ne valide ni une jointure à
+l'intégralité du jeu Startups ESR, ni la qualité métier ou l'actualité de
+l'identifiant. Conserver les SIREN comme chaînes, rejeter ou mettre en contrôle
+les identifiants invalides et mesurer les absences, doublons et conflits avant
+toute agrégation.
+
+**Faisabilité : limitée pour affecter une discipline ERC, utile pour segmenter
+les startups.** Les panels ERC décrivent le sujet de recherche ; les secteurs
+BPI décrivent l'activité économique ou le marché de l'entreprise. La relation
+est plusieurs-à-plusieurs, souvent indirecte : une startup santé, énergie,
+numérique ou agritech peut relever de plusieurs panels, et un panel peut
+contribuer à plusieurs secteurs. `secteur_deeptech` apporte un niveau de
+segmentation plus précis, pas une nomenclature disciplinaire. Il ne faut donc
+ni publier un panel ERC inféré du seul secteur BPI, ni interpréter une
+correspondance sectorielle comme preuve de transfert ou d'impact d'un
+établissement.
+
+À titre d'hypothèse pour une revue experte, et seulement au niveau des grands
+domaines ERC, santé/biotech pourrait orienter vers LS ou PE ; numérique, IA,
+robotique, énergie et industrie vers PE ; agriculture, alimentation et
+environnement vers LS ou PE ; mobilité, construction et politiques sectorielles
+peuvent aussi relever de SH. Ces candidats se recouvrent : l'application,
+l'activité réelle et le contenu de recherche de l'entreprise déterminent le
+domaine, pas son seul libellé BPI. « Non sectorisée », « Autre » et « Autres »
+doivent rester sans correspondance. Aucun panel individuel ne peut être retenu
+de façon fiable avec les champs sectoriels seuls.
+
+Qualification initiale ; l'accès privé et la publication des agrégats ont
+depuis été confirmés par l'utilisateur :
+
+1. Documenter la source, le millésime et les droits ; les lignes individuelles
+   restent internes et la licence exacte reste à confirmer.
+2. Garder la copie et ses traitements dans un lot facultatif séparé. Valider
+   le schéma, la date d'observation, l'unicité et le format des SIREN ; joindre
+   d'abord par SIREN exact aux startups ESR, avec bilans des non-correspondances
+   et sans résolution automatique des conflits.
+3. Livrer d'abord des indicateurs de segmentation par secteur/deeptech, toutes
+   disciplines. Si une ventilation ERC reste nécessaire, proposer un
+   crosswalk manuel versionné, limité aux panels/domaines défendables, avec
+   source de preuve, score ou niveau de confiance et abstention ; faire
+   annoter un échantillon par des experts et mesurer précision, rappel et
+   couverture par catégorie avant publication.
+4. Préférer pour la discipline des preuves portant sur la recherche (projets,
+   publications, brevets ou texte produit par la startup) plutôt que son
+   secteur économique ; conserver les rattachements multiples et leurs effets
+   non additifs dans les métadonnées et l'interface.
+
 ## 5. Catalogue des indicateurs proposés
 
 Les identifiants sont stables à titre de proposition. « Conditionnel » signifie
@@ -351,24 +440,31 @@ différentes : publier la première seulement ; la seconde nécessite une règle
 approuvée, sans addition trompeuse. Les projets ERC restent dans le volet
 reconnaissance, pas dans le Pilier 2 par simple présence dans Horizon.
 
-### 5.3 Mentions d'entreprises dans les publications
+### 5.3 Copublications et mentions d'entreprises
 
 | ID         | Indicateur et calcul                                                                                                            | Statut                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| INN-ACK-01 | Publications distinctes avec au moins une entreprise privée détectée dans les remerciements, par année de publication et entité | Exploration                                                                                      |
+| INN-COP-01 | Publications distinctes avec au moins une affiliation d'entreprise dans la liste d'auteurs, par année de publication et entité | Candidat prioritaire pour mesurer la coproduction scientifique public-privé ; affiliations, classification des organisations et couverture restent à qualifier |
+| INN-COP-02 | COP-01 / publications de l'entité dans le **même univers observable**, par année et panel                                      | Candidat si la couverture des affiliations d'entreprises est mesurable et comparable             |
+| INN-ACK-01 | Publications distinctes avec au moins une entreprise privée détectée dans les remerciements, par année de publication et entité | Exploration ; les remerciements ne prouvent ni co-publication, ni financement, ni transfert       |
 | INN-ACK-02 | ACK-01 / publications du **même univers observable**, par entité, année et panel                                                | Exploration ; seulement si l'observabilité est mesurable                                         |
-| INN-ACK-03 | Entreprises distinctes mentionnées sur la sélection                                                                             | Ultérieur ; nécessite des identifiants désambiguïsés et un recalcul des distincts sur la période |
+| INN-ACK-03 | Entreprises distinctes mentionnées dans les remerciements sur la sélection                                                      | Ultérieur ; nécessite des identifiants désambiguïsés et un recalcul des distincts sur la période |
 
-Une mention n'est pas nécessairement un financement, un partenariat direct
-avec l'établissement, ni une innovation. Par défaut : libellé « publications
-mentionnant une entreprise privée dans les remerciements ». Un indicateur
-« financement » distinct exige une règle validée sur `role` et un échantillon
-annoté. Ne jamais supposer que l'absence de mention signifie absence de
-financement : distinguer texte absent, extraction indisponible, extraction sans
-entreprise et résultat positif. Une publication scanR sans correspondance
-OpenAlex n'est pas un zéro ; la conserver dans les contrôles.
+La co-signature d'une entreprise est un signal plus direct de coproduction que
+sa seule mention dans les remerciements, mais ne prouve pas l'usage d'un résultat
+ni une relation contractuelle. Une mention n'est pas nécessairement un
+financement, un partenariat direct avec l'établissement, ni une innovation.
+Un indicateur de financement distinct exige une règle validée sur `role` et un
+échantillon annoté. Ne jamais supposer que l'absence de mention signifie
+absence de financement : distinguer texte absent, extraction indisponible,
+extraction sans entreprise et résultat positif. Pour COP-01/02, la disponibilité
+et l'identification des affiliations d'entreprises doivent d'abord être
+démontrées ; ne pas assimiler les remerciements à une co-signature. Une
+publication scanR sans correspondance OpenAlex n'est pas un zéro ; la conserver
+dans les contrôles.
 
-Appariement : identifiant OpenAlex explicite s'il est vérifié, sinon DOI
+Pour les indicateurs ACK, l'appariement repose sur un identifiant OpenAlex
+explicite s'il est vérifié, sinon DOI
 normalisé, unique et non ambigu dans les deux sources ; exclure les collisions
 et les reporter. Retenir la même population de publications appariées pour le
 numérateur et le dénominateur, avec mêmes filtres de type, année, revue, topic
@@ -382,11 +478,15 @@ de couverture et du biais possible.
 
 | ID         | Indicateur et calcul                                                                                                            | Statut                                                                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| INN-STU-01 | SIREN distincts créés dans l'année, liés à l'établissement ; date de création du SIREN                                          | Premier candidat après résolution des structures                                                                                                    |
-| INN-STU-02 | SIREN distincts actifs **à la date d'observation du millésime**                                                                 | Conditionnel ; pas un stock historique par année                                                                                                    |
-| INN-STU-03 | Survie à 3 ou 5 ans d'une cohorte de création                                                                                   | Ultérieur : historique fiable des fermetures, dates et censure à établir                                                                            |
-| INN-STU-04 | Startups créées dans l'année et liées à l'établissement, avec au moins un incubateur public renseigné (`incubateur_public_lib`) | Conditionnel ; millésime consulté sans identifiant d'incubateur stable, indique l'accompagnement mais pas nécessairement durant l'année de création |
-| INN-STU-05 | Startups deeptech / greentech / industrielles                                                                                   | Ultérieur, uniquement si droits BPI et jointure par SIREN validés                                                                                   |
+| INN-STU-01 | SIREN distincts créés dans l'année, liés à une structure ESR ; date de création du SIREN                                          | Disponible dans le pilote. Indicateur de flux de création, pas preuve à lui seul d'une innovation issue de la recherche                             |
+| INN-STU-02 | SIREN distincts actifs **à la date d'observation du millésime**                                                                 | Conditionnel ; photographie de stock, pas une série historique ni une mesure de survie                                                              |
+| INN-STU-03 | Survie à 3 ou 5 ans d'une cohorte de création                                                                                   | Priorité d'enrichissement ; nécessite historique fiable des fermetures, dates, cohorte complète et censure                                          |
+| INN-STU-04 | Startups créées dans l'année et liées à l'établissement, avec au moins un incubateur public renseigné (`incubateur_public_lib`) | Secondaire ; ne prouve pas que l'accompagnement a eu lieu l'année de création ni son effet                                                         |
+| INN-STU-05 | Créations de startups par secteur, secteur deeptech, greentech ou industrie BPI                                                  | Segmentation conditionnelle, toutes disciplines ; ne pas assimiler un secteur économique à un domaine ERC                                          |
+| INN-STU-06 | Entreprises nouvelles avec preuve documentée d'un lien de valorisation avec la recherche publique (licence, copropriété de brevet ou statut de spin-off vérifié) | Indicateur stratégique prioritaire, mais à construire ; critères, sources et liens juridiques à valider avant de parler de « spin-off de recherche » |
+| INN-STU-07 | Montant des aides publiques d'innovation effectivement attribuées aux startups liées à la recherche, par année, dispositif et type d'aide | Conditionnel ; distinguer subvention, avance remboursable, prêt et conversion ; ne pas attribuer une aide à l'établissement sans bénéficiaire vérifié |
+| INN-STU-08 | Levées de fonds privés des startups liées à la recherche, par année et stade ; montant et nombre d'événements distincts             | Conditionnel ; devise, doublons, couverture des événements et lien à la recherche à qualifier ; indicateur de financement/traction, pas de valeur créée |
+| INN-STU-09 | Croissance de l'emploi et/ou du chiffre d'affaires d'une cohorte de startups liées à la recherche                                 | Ultérieur ; exige des observations datées, comparables et suffisamment complètes ; publier médiane et couverture plutôt qu'une somme seule           |
 
 `structures_liees` décrit un lien ESR, pas forcément une création attribuable
 exclusivement à l'établissement. Une startup multi-liée compte une fois pour
@@ -400,6 +500,32 @@ Pour la survie, fixer l'âge, la date d'observation, la gestion des fermetures
 partielles et des observations censurées ; une cohorte trop récente n'est pas
 éligible. Afficher les biais de repérage, la date du millésime et les années
 récentes provisoires.
+
+Le pilote INN-STU-01 compte des entreprises recensées comme liées à l'ESR ; il
+ne qualifie pas en soi une spin-off ou un transfert de technologie. Pour
+INN-STU-06, exiger une preuve explicite et conserver son type, sa date et sa
+source ; ne pas déduire le lien de recherche du seul secteur deeptech, d'un
+fondateur chercheur supposé ou d'une proximité géographique. Pour INN-STU-07/08,
+dédoublonner sur l'identifiant d'événement et le SIREN, séparer aides et levées
+privées, convertir les devises uniquement avec une règle publiée, et préciser
+si le montant est annoncé, engagé ou versé. Les copies BPI actuellement
+disponibles ne suffisent pas à établir à elles seules une série exhaustive ni
+un lien causal avec les financements publics de recherche.
+
+### 5.5 Priorité décisionnelle
+
+| Priorité | Mesures à privilégier | Question de politique publique |
+| -------- | --------------------- | ------------------------------ |
+| 1 — Résultats reliés à la recherche | Brevets (INN-BRE-01, avec portée géographique et copropriété en contexte), publications coproduites avec des entreprises (INN-COP-01), créations avec preuve de valorisation (INN-STU-06) | La recherche débouche-t-elle sur des connaissances transférées et des collaborations identifiables ? |
+| 2 — Transfert et passage à l'échelle | Licences et revenus de licence à définir ; survie et croissance des cohortes (INN-STU-03/09) ; aides et levées (INN-STU-07/08) comme facteurs de contexte | Les résultats sont-ils transférés, maintenus et financés au-delà de leur création ? |
+| 3 — Capacité de coopération | Projets Pilier 2 (INN-PRJ-01), contribution UE si validée (INN-PRJ-02), participation d'entreprises (INN-PRJ-03), dispositifs Labcom/Carnot/Cifre quand les données sont définies | Le système sait-il mobiliser des partenaires et des ressources pour la recherche collaborative ? |
+| Contexte, pas résultat | Créations ESR (INN-STU-01), stock à date (INN-STU-02), secteurs/deeptech (INN-STU-05), mentions dans les remerciements (INN-ACK-01/03) | Quelle est la taille et la composition des dispositifs observés, sans leur attribuer un impact non démontré ? |
+
+Les licences, revenus de licences et produits de recherche effectivement adoptés
+devraient être documentés comme besoins prioritaires de source : ils mesurent
+plus directement le transfert que les seules créations d'entreprises, mais ne
+sont pas observables dans les jeux actuellement qualifiés. Ne pas remplacer
+leur absence par un indicateur de levée de fonds ou de nombre de startups.
 
 ## 6. Comparaison internationale
 
@@ -415,6 +541,18 @@ avec une référence indépendante avant publication.
 | Remerciements | Non par défaut : il faut une extraction mondiale comparable et un univers observable par pays.                                                                                                                                                             |
 | Startups      | Non : jeu ESR centré sur la France, pas de dénominateur international comparable.                                                                                                                                                                          |
 
+Pour les brevets, viser une source mondiale harmonisée permettant de comparer
+les familles par pays de déposant et, si disponibles, la protection
+internationale, la copropriété public-privé et les citations ultérieures. Une
+famille internationale n'est pas automatiquement de meilleure qualité ; la
+portée géographique est un signal, à présenter avec prudence. Pour les
+publications coproduites, le pays doit être celui des affiliations participantes,
+avec une même règle d'identification des entreprises. Une comparaison de
+financement ou de productivité exige un dénominateur adapté (dépenses de R&D,
+chercheurs ou population de référence) et une source harmonisée ; ne pas
+construire de classement international à partir de totaux seuls ou de
+dénominateurs d'un autre périmètre.
+
 Un panel non classé ou une année provisoire restent signalés dans chaque pays.
 Ne pas interpréter le nombre de projets européens comme l'ensemble de
 l'innovation d'un pays, ni comparer directement des indicateurs de sources
@@ -427,8 +565,8 @@ ayant des populations différentes.
 | 0 — qualification   | Schémas et premiers profils des sources startups et Horizon ; points à résoudre documentés en §4.1                         | Compléter les mesures de rattachement startups et statuts/identifiants Horizon ; confirmer droits de redistribution                                                                            |
 | 1 — pilote startups | Un graphique d'évolution STU-01 toutes disciplines ; STU-04 hors périmètre                                                 | Appliquer la règle commune d'affiliation, contrôler les SIRET non résolus et afficher les limites de couverture ; les lignes sans lien comptent dans le total France, jamais dans un établissement |
 | 2 — pilote Horizon  | PRJ-01 Pilier 2 ; PRJ-02 si `fund_eur` et le traitement des participations sont validés                                    | Définir les statuts financés, qualifier les identifiants (notamment source absente), intégrer `fund_eur` dans la normalisation et ne pas affecter de panels ERC par défaut                     |
-| 3 — enrichissements | ACK-01 et éventuellement ACK-02 ; classification ERC des brevets/projets si validée ; INTERNATIONAL Pilier 2 si comparable | Validation métier de chaque mesure et de la classification ; couverture internationale démontrée                                                                                               |
-| 4 — extensions      | Copropriété, entreprises distinctes, startups BPI, survie, Labcom/Carnot/Cifre et éventuellement brevets internationaux    | Sources et droits obtenus, définitions et contrôles validés                                                                                                                                    |
+| 3 — enrichissements | COP-01/02 si les affiliations d'entreprises sont observables ; ACK-01/02 en mesure secondaire ; classification ERC des brevets/projets si validée ; INTERNATIONAL Pilier 2 si comparable | Validation métier de chaque mesure et de la classification ; couverture internationale démontrée                                                                                               |
+| 4 — extensions      | Spin-offs avec preuve de valorisation, survie/croissance, financement startup contextualisé, licences, Labcom/Carnot/Cifre et brevets internationaux | Sources et droits obtenus, définitions et contrôles validés ; ne pas faire des financements ou créations un résultat d'innovation en soi |
 
 Les lots sont indépendants par source : l'échec d'une source optionnelle ne doit
 pas empêcher la production des autres, mais doit apparaître dans les métadonnées
@@ -464,12 +602,11 @@ tous les modules dès le premier lot.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `startups.py`                 | `lire_startups()` : télécharger ou relire une copie datée, vérifier le schéma et normaliser SIREN/dates/listes                              | Export ESR → Parquet brut normalisé ; alias de colonnes documentés                                  |
 | idem                          | Résoudre les structures avec la règle commune et contrôler les non-rattachés                                                               | Startups + référentiels → ROR de rattachement et non-rattachés                                       |
-| idem                          | `compute_startups()` : calculer STU-01/04 et contrôles ; STU-02 à date d'observation seulement                                              | Liens dédoublonnés → effectifs et métadonnées                                                       |
-| `innovation_horizon.py`       | `compute_projets_horizon()` : exploiter `lire_horizon`, `participations`, `rattacher_structures`, filtrer lauréats Pilier 2 et dédoublonner | Données Horizon + référentiels → projets, liens et PRJ-01 ; éventuel PRJ-02 séparé                  |
-| `innovation_brevets.py`       | `lire_brevets()`, `normaliser_familles()`, `rattacher_deposants()`, `compute_brevets()`                                                     | Export qualifié → familles, documents, déposants, liens et BRE-01/04 ; dates manquantes en contrôle |
-| `innovation_remerciements.py` | `apparier_publications()`, `qualifier_remerciements()`, `compute_remerciements()`                                                           | scanR + identifiants OpenAlex + works → appariements, états observables, ACK et couverture          |
-| `innovation_disciplines.py`   | `classer_objets()` et `controler_classement()` **uniquement après validation de méthode**                                                   | Objets + mapping/modèle versionné → un panel ou null, score, diagnostics                            |
-| `innovation.py`               | `compute_innovation()` : orchestrer les axes sélectionnés, contrôler et produire les fichiers sans masquer les erreurs                      | Paramètres + sorties d'axes → effectifs, catalogue et métadonnées                                   |
+| idem                          | `compute_startups()` : créations annuelles et contrôles ; autres mesures conditionnelles                                                   | Liens dédoublonnés → effectifs et métadonnées                                                       |
+| `horizon_pilier2.py`          | `compute_horizon_pilier2()` : exploiter `lire_horizon`, `participations`, `rattacher_structures`, filtrer lauréats Pilier 2 et dédoublonner | Données Horizon + référentiels → projets, liens et PRJ-01 ; éventuel PRJ-02 séparé                  |
+| `brevets.py`                  | `lire_brevets()`, `normaliser_familles()`, `rattacher_deposants()`, `compute_brevets()`                                                     | Export qualifié → familles, documents, déposants, liens et BRE-01/04 ; dates manquantes en contrôle |
+| `copublications_entreprises.py` | `apparier_publications()`, `classifier_organisations()`, `compute_copublications_entreprises()`                                             | Publications + affiliations d'auteurs → copublications entreprise-recherche, appariements et couverture ; mentions en remerciements restent une mesure secondaire séparée |
+| À définir par sujet           | `classer_objets()` et `controler_classement()` **uniquement après validation de méthode**                                                   | Objets + mapping/modèle versionné → un panel ou null, score, diagnostics                            |
 
 Les fonctions d'ingestion conservent les identifiants source, dates, version,
 champs utiles, statut et origine des liens ; les données BPI restent séparées.
@@ -483,19 +620,20 @@ non-rattachés pour chaque axe, sans publier de données non partageables.
 
 ### 8.3 Contrat de sortie proposé
 
-À valider avant modification du [contrat existant](../CONTRAT_DONNEES.md).
-Exemples de fichiers dans `<DATA_DIR>/innovation/` :
+Le [contrat existant](../CONTRAT_DONNEES.md) définit le pilote startups.
+Les autres axes restent à définir séparément : privilégier des noms par sujet,
+sans collection générique ni clé `indicateur_id` dans les nouveaux schémas.
+Fichiers du pilote dans `<DATA_DIR>/innovation/` :
 
 | Fichier                                              | Grain et contenu                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `innovation_effectifs.parquet`                       | `indicateur_id`, `perimetre`, `classement`, `entite_type`, `entite_id`, `annee`, `discipline_code` nullable ; `valeur` numérique, `unite` (`nombre` ou `EUR`), `statut`. Une seule ligne par clé et version. `annee` est l'année de référence documentée dans le catalogue. |
-| `innovation_catalogue.parquet`                       | Définitions, année de référence, unité, niveau géographique, additivité, disponibilité par panel et dénominateur associé pour chaque indicateur.                                                                                                                            |
-| `innovation_meta.json`                               | Sources et droits, dates/millésimes et empreintes, paramètres, méthodes, version des mappings et référentiels, couverture, exclusions, années provisoires, textes à afficher et états par axe.                                                                              |
-| `innovation_non_rattaches.csv` et contrôles internes | Objets et liens non résolus, raison et origine ; diffusion selon droits.                                                                                                                                                                                                    |
+| `startups.parquet` | Créations de SIREN distincts par entité, année et dimensions sectorielles ; `nb_startups` est un nombre de startups, pas de salariés. |
+| `startups_meta.json` | Source, millésime, empreinte, méthode, couverture, contrôles et années provisoires. |
+| `startups_entites.parquet` | ROR et noms résolus, entrée interne pour enrichir le registre commun `entites`. |
+| `startups_non_rattaches.parquet` et brut | Contrôles et données individuelles internes, non publiés. |
 
-`valeur` représente des **effectifs ou montants**, pas des ratios. Les
-dénominateurs d'ACK et autres parts sont des effectifs distincts identifiés
-dans le catalogue et calculés à la lecture ; les ratios ne sont pas stockés.
+Les dénominateurs d'ACK et autres parts sont des effectifs distincts à définir
+par axe et calculés à la lecture ; les ratios ne sont pas stockés.
 Une mesure de stock à date d'observation n'est pas une série annuelle : sa
 date exacte doit être portée dans la clé ou le périmètre et l'interface ne
 doit pas additionner ces stocks. Pour les CPC et entreprises distinctes, le
@@ -516,15 +654,14 @@ si le périmètre mondial est justifié, pas pour un jeu franco-français.
 2. Ajouter les étapes sélectionnables dans `pipeline.py` et `tasks.py`, avec
    dépendances explicites et ordre avant `publish`. Une étape optionnelle ne
    doit pas devenir implicitement obligatoire pour les calculs existants.
-3. Étendre `publish.py` : collections d'effectifs, métadonnées et liste de ROR
-   propres à l'innovation, avec index, fichiers versionnés et manifeste. Le
-   pilote maintient sa propre liste de sélection pour ne pas élargir les
-   sélecteurs des autres onglets. Vérifier la compatibilité des versions Mongo
-   et de leur activation existante.
+3. Étendre `publish.py` : collections d'effectifs et métadonnées propres à
+   chaque sujet, avec index, fichiers versionnés et manifeste. Le pilote
+   startups réutilise le registre `entites` et filtre son sélecteur par les ROR
+   des effectifs, sans élargir les sélecteurs des autres onglets.
 4. Adapter le contrat et le consommateur **tableaux** dans son propre dépôt :
    API, filtres et vues. Ne pas supposer que l'aperçu HTML Athena constitue
-   le dashboard final. N'exposer publiquement ni lignes ni agrégats BPI sans
-   autorisation explicite ; séparer stockage, accès et publication privée.
+   le dashboard final. Les lignes individuelles BPI restent internes ; les
+   agrégats ont été autorisés par l'utilisateur.
 5. Pour chaque carte ou tableau : libellé de mesure, unité, année de référence,
    source/millésime, comptage entier, état, discipline et couverture ; donner
    accès à la méthode. Périodes, panels et pays indisponibles doivent être
@@ -532,9 +669,7 @@ si le périmètre mondial est justifié, pas pour un jeu franco-français.
 
 ### 8.5 Pilote implémenté : startups ESR
 
-Le pilote ajoute **Innovation comme nouvel onglet de premier niveau**, au même
-niveau que Bibliométrie et Financements, sans sous-onglets ni autres graphiques.
-L'unique graphique est l'évolution annuelle de `INN-STU-01` : SIREN distincts
+L'onglet Innovation présente l'évolution annuelle de `INN-STU-01` : SIREN distincts
 créés depuis 2012, filtrables par année et par établissement ou France. Aucun
 panel ERC n'est présenté. Une startup compte une fois par ROR auquel elle est
 rattachée, y compris les tutelles OpenAlex disponibles ; les effectifs par
@@ -542,14 +677,15 @@ rattachée, y compris les tutelles OpenAlex disponibles ; les effectifs par
 valide, y compris les startups sans lien exploitable.
 
 Le pipeline facultatif `startups` télécharge
-`fr-esr-startup-esr-france` via `utils_ods`, applique aux SIRET la règle commune
+`fr-esr-startup-esr-france` et le jeu BPI privé via `utils_ods` (`ODS_API_KEY`
+requis), joint les SIREN exacts et applique aux SIRET la règle commune
 Paysage (repli SIREN et successeurs), puis les tutelles scanR et la lignée
 OpenAlex lorsqu'elles sont disponibles. Si les fichiers de lignée manquent,
 les tutelles OpenAlex ne sont pas ajoutées et les métadonnées le signalent.
 Il garde localement les lignes brutes et les contrôles, puis
 produit des agrégats, une liste de ROR résolus et des métadonnées. Les
-collections publiables sont `innovation_effectifs`, `innovation_entites` et
-`innovation_meta`. L'API en lecture seule expose
+collections publiables sont `startups` et `startups_meta` ; les
+établissements sont dans `entites`. L'API en lecture seule expose
 `/suivi-recherche/innovation/startups/meta`, `/entites` et `/evolution` avec
 `{ data, provenance }`; le client utilise le même sélecteur d'établissement et
 de période que les autres onglets, mais masque le filtre de discipline.
@@ -559,6 +695,18 @@ aucune exécution de `publish_mongo()`, activation de collections, inscription
 ou déploiement n'est faite par ce pilote. L'exécution sur le jeu complet et la
 validation humaine du tableau restent à faire après génération locale des
 agrégats.
+
+La jointure BPI est comprise dans le calcul : les startups sans correspondance
+conservent des secteurs non renseignés et `is_deeptech` null. Les agrégats
+sont dans `startups` et leurs contrôles dans `startups_meta.bpi`. Le contrat et
+les précautions de millésime sont décrits dans [le contrat](../CONTRAT_DONNEES.md).
+Le profil ajoute les répartitions par secteur et statut deeptech BPI
+(`INN-STU-05`) et les créations avec un incubateur public renseigné
+(`INN-STU-04`). Ces vues sont descriptives : le secteur est celui de
+l'instantané BPI, l'accompagnement n'est pas daté et un champ incubateur
+vide ne démontre pas son absence. L'API de profil exige les agrégats
+actualisés ; le calcul, la publication et l'activation doivent être exécutés
+avant leur utilisation.
 
 ### 8.6 Pilote Horizon Pilier 2
 
@@ -622,3 +770,7 @@ Prévoir des jeux synthétiques et quelques contrôles manuels reproductibles :
    la demande initiale stock/recrutements doit être couverte.
 6. Valider l'articulation avec les indicateurs COMP, les définitions Labcom,
    Carnot et Cifre, et les éventuels usages du CIR.
+7. Choisir les résultats de transfert que le ministère souhaite piloter
+   (licences, spin-offs vérifiées, copublications, trajectoires d'entreprises)
+   et confirmer les sources, dénominateurs et comparateurs internationaux
+   avant de fixer des cibles ou de classer les établissements.

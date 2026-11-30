@@ -32,9 +32,8 @@ CONTRAT_DONNEES.md. Résumé :
                            a été lancé)
   viviers_chercheurs       un document par chercheur actif (si VIVIER_PUBLIER_CHERCHEURS)
   viviers_meta             un document : période, paramètres, contrôles, textes de méthode
-  innovation_effectifs     créations de startups par entité x année (si le pilote a été lancé)
-  innovation_entites       ROR résolus depuis les structures liées des startups
-  innovation_meta          un document : source, années, méthode et contrôles
+  startups                 créations de startups par entité, année et secteurs
+  startups_meta            un document : sources, années, méthode et contrôles
 
 1. publish()          écrit <DATA_DIR>/publication/<nomenclature>/<collection>.jsonl.gz
                       (+ .parquet) et manifest.json. Aucune base nécessaire.
@@ -66,6 +65,7 @@ from .config import (NOMENCLATURE_DISCIPLINAIRE, DASHBOARD_ETABS_PATH, DATA_DIR,
                      TABLEAUX_BOARD_ID, VIVIER_PUBLIER_CHERCHEURS, VIVIERS_DIR)
 from .entites import construire_entites
 from .disciplines import disciplines_path
+from .startups import empreinte_fichier
 
 COLLECTIONS = [
     "entites",
@@ -85,12 +85,8 @@ COLLECTIONS = [
     "viviers_effectifs",
     "viviers_chercheurs",
     "viviers_meta",
-    "innovation_effectifs",
-    "innovation_entites",
-    "innovation_meta",
-    "innovation_horizon_effectifs",
-    "innovation_horizon_entites",
-    "innovation_horizon_meta",
+    "startups",
+    "startups_meta"
 ]
 
 # Index créés dans Mongo (champs dans l'ordre des filtres des routes)
@@ -124,12 +120,8 @@ INDEX = {
     "viviers_effectifs": [[("entite_id", 1), ("discipline_code", 1)], [("entite_type", 1), ("discipline_code", 1)]],
     "viviers_chercheurs": [[("entites", 1), ("discipline_code", 1)], [("chercheur_id", 1)], [("orcid", 1)]],
     "viviers_meta": [],
-    "innovation_effectifs": [[("indicateur_id", 1), ("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
-    "innovation_entites": [[("entite_id", 1)]],
-    "innovation_meta": [],
-    "innovation_horizon_effectifs": [[("indicateur_id", 1), ("entite_id", 1), ("annee", 1)]],
-    "innovation_horizon_entites": [[("entite_id", 1)]],
-    "innovation_horizon_meta": [],
+    "startups": [[("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
+    "startups_meta": [],
 }
 
 
@@ -302,7 +294,7 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
     elif verbose:
         print(f"{viviers_dir}/viviers_effectifs.parquet absent : viviers non publiés (lancer compute_viviers())")
     innovation = data_dir / "innovation"
-    f_innovation = innovation / "startups_effectifs.parquet"
+    f_innovation = innovation / "startups.parquet"
     if f_innovation.exists():
         attendus = [
             f_innovation,
@@ -312,22 +304,18 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
         absents = [path for path in attendus if not path.exists()]
         if absents:
             raise FileNotFoundError("Sorties startups incomplètes : " + ", ".join(str(path) for path in absents))
-        tables["innovation_effectifs"] = sql(f"SELECT * FROM read_parquet('{f_innovation}')")
-        tables["innovation_entites"] = sql(f"SELECT * FROM read_parquet('{innovation / 'startups_entites.parquet'}')")
-        tables["innovation_meta"] = _json(innovation / "startups_meta.json")
+        effectifs = sql(f"SELECT * FROM read_parquet('{f_innovation}')")
+        startups_meta = _json(innovation / "startups_meta.json")
+        ids = set(effectifs["entite_id"])
+        manquants = ids - set(tables["entites"]["entite_id"])
+        if manquants:
+            raise ValueError(f"Entités startups absentes du registre entites : {sorted(manquants)}")
+        tables["startups"] = effectifs
+        tables["startups_meta"] = startups_meta
+    elif (innovation / "startups_effectifs.parquet").exists():
+        raise ValueError("Anciennes sorties startups : relancer compute_startups() avant publication")
     elif verbose:
         print(f"{f_innovation} absent : volet Innovation non publié (lancer startups())")
-    f_horizon = innovation / "horizon_effectifs.parquet"
-    if f_horizon.exists():
-        attendus = [f_horizon, innovation / "horizon_entites.parquet", innovation / "horizon_meta.json"]
-        absents = [path for path in attendus if not path.exists()]
-        if absents:
-            raise FileNotFoundError("Sorties Innovation Horizon incomplètes : " + ", ".join(str(p) for p in absents))
-        tables["innovation_horizon_effectifs"] = sql(f"SELECT * FROM read_parquet('{f_horizon}')")
-        tables["innovation_horizon_entites"] = sql(f"SELECT * FROM read_parquet('{innovation / 'horizon_entites.parquet'}')")
-        tables["innovation_horizon_meta"] = _json(innovation / "horizon_meta.json")
-    elif verbose:
-        print(f"{f_horizon} absent : Innovation Horizon non publiée (lancer innovation_horizon)")
     return tables
 
 

@@ -289,7 +289,7 @@ Lauréats sans année : écartés (`prix_meta.controles.nb_laureats_sans_annee`)
 | `annee_min`, `annee_max`                                  | première et dernière année présentes                                 |
 | `groupes`                                                 | codes des groupes de `prix_meta.groupes` auxquels le prix appartient |
 
-### `innovation_effectifs` — créations annuelles de startups (pilote)
+### `startups` — créations annuelles de startups (pilote)
 
 Publiée uniquement après l'étape facultative `startups`. Le jeu ESR
 est identifié par SIREN ; les structures liées sont résolues par la règle
@@ -298,13 +298,24 @@ Les documents individuels de startups ne sont pas publiés.
 
 | Champ                      | Type   | Contenu                                                                 |
 | -------------------------- | ------ | ----------------------------------------------------------------------- |
-| `indicateur_id`            | texte  | `INN-STU-01` : SIREN distincts créés dans l'année                       |
 | `entite_type`, `entite_id` |        | `pays` / `FR`, ou `etablissement` / ROR court                           |
 | `annee`                    | entier | année de création du SIREN                                              |
+| `secteur`                  | texte  | secteur économique BPI ou « Non renseigné »                            |
+| `secteur_deeptech`         | texte  | secteur deeptech BPI ou « Non renseigné »                              |
+| `is_deeptech`              | booléen ou null | statut BPI ; null lorsque l'information est inconnue           |
+| `statut_bpi`               | texte  | `rattache`, `absent`, `conflit` ou `non_applicable`                    |
 | `discipline_code`          | null   | non classé par panel ERC ; indicateur toutes disciplines                |
 | `nb_startups`              | entier | SIREN distincts créés, une fois par ROR de rattachement                |
+| `nb_startups_incubateur_public` | entier | parmi ces SIREN, ceux avec au moins un libellé d'incubateur public renseigné |
 | `unite`                    | texte  | `nombre`                                                                |
 | `statut`                   | texte  | `disponible` ou `provisoire`                                            |
+
+Le grain est entité × année × secteur × secteur deeptech × `is_deeptech` ×
+`statut_bpi`. Additionner les lignes d'une même entité et année pour obtenir
+son total. Une ligne à zéro avec `statut_bpi = non_applicable` représente une
+année observée sans startup ; elle ne décrit pas une catégorie sectorielle.
+Le nombre d'incubateurs renseignés se somme au même grain ; une cellule vide
+ne prouve pas l'absence d'accompagnement, dont la date n'est pas connue.
 
 France compte tous les SIREN valides, même sans structure liée ; les nombres
 par établissement ne sont pas additifs, car une startup peut être liée à
@@ -312,35 +323,53 @@ plusieurs ROR, notamment ses tutelles OpenAlex. Un SIRET sans ROR selon la
 règle commune n'est pas attribué à un établissement. La couverture du recensement est incomplète :
 un zéro observé n'est pas une preuve d'absence de création.
 
-`innovation_entites` contient seulement les ROR avec au moins une startup
-rattachée, avec les champs `entite_id`, `entite_type`, `nom`,
-`sigle`, `ville` et `recherche`. Cette liste alimente le sélecteur propre à
-l'onglet Innovation sans élargir les sélecteurs des autres onglets.
+Les ROR avec au moins une startup rattachée sont présents dans `entites`,
+y compris ceux sans données bibliométriques. Le sélecteur startups prend les
+ROR présents dans `startups` et joint leurs informations à `entites` ;
+le sélecteur commun des autres onglets reste inchangé.
+Une entité uniquement startups a `nb_articles = 0` et `pays_code = null`
+lorsque le pays n'est pas connu par les données bibliométriques ou ERC.
 
-`innovation_meta` est un document. Il décrit `annees`, `annees_provisoires`,
+`startups_meta` est un document. Il décrit `annees`, `annees_provisoires`,
 `methode`, la source ODS (jeu, licence, date d'extraction, date d'observation,
 empreinte), la disponibilité de la lignée OpenAlex et les contrôles de qualité,
-dont les SIRET rattachés, non résolus et étendus aux tutelles OpenAlex.
+dont les SIRET rattachés, non résolus et étendus aux tutelles OpenAlex. Le
+champ `bpi` contient les informations et contrôles BPI.
 Si les fichiers de lignée manquent, seules les affiliations directes et les
 éventuelles tutelles scanR sont prises en compte. `startups_brut.parquet`,
 `startups_non_rattaches.parquet` et les autres sorties de contrôle restent dans
 le dossier Athena et ne sont pas publiés.
+`startups_entites.parquet` est une entrée interne du registre commun.
 
-### `innovation_horizon_effectifs` — projets Horizon Pilier 2 signés (pilote)
+L'étape `startups` télécharge aussi `fr-bpi-data-perimetres-startups`
+via ODS (`ODS_API_KEY` requis) et joint les SIREN exacts, sans correction
+automatique. En cas d'échec du téléchargement BPI, le calcul échoue
+explicitement. Seuls les agrégats sont publiables.
 
-Publiée si l'étape facultative `innovation_horizon` a été exécutée.
-`INN-PRJ-01` compte les `project_id` distincts au statut `SIGNED`, tous rôles
-de participation confondus, par année d'appel et entité. France est calculée
-à partir des participations françaises ; les établissements et leurs tutelles
-suivent la règle commune. Les établissements ne s'additionnent pas.
+« Non renseigné » est distinct des libellés BPI « Non sectorisée » et
+« Autres ». `statut_bpi` distingue une correspondance (`rattache`), une
+absence (`absent`) et des doublons contradictoires (`conflit`).
+Aucun choix arbitraire n'est effectué en cas de
+conflit. Une ligne manquante ne représente pas un zéro observé.
 
-Chaque document contient `indicateur_id`, `entite_type`, `entite_id`, `annee`,
-`discipline_code` (null), `nb_projets`, `unite` (`nombre`) et `statut`
-(`provisoire`). Seules les combinaisons observées sont écrites. Aucun montant
-ni panel ERC n'est calculé. `innovation_horizon_entites` contient les ROR
-rattachés et leurs noms ; `innovation_horizon_meta` décrit la source, la
-méthode et les contrôles. Les non-rattachés restent locaux. Le statut SIGNED
-ne prouve pas qu'un financement a été versé.
+`startups_meta.bpi` contient le jeu BPI, la date d'extraction, l'empreinte,
+les dates `eventdate` observées, les contrôles de qualité et la méthode.
+La licence exacte reste à confirmer ;
+la publication des agrégats a été autorisée, pas celle des données individuelles.
+Les secteurs décrivent l'instantané BPI, non la situation historique à l'année
+de création ; ils ne sont pas des disciplines ERC. Comme pour les effectifs
+startups, les établissements et tutelles ne sont pas additifs.
+
+La publication vérifie la présence des informations BPI et l'empreinte des
+effectifs dans les métadonnées pour détecter un calcul interrompu ou obsolète.
+Migration : régénérer puis publier et activer ensemble `startups`,
+`startups_meta` et `entites`, et déployer les routes Tableaux adaptées. Les
+anciennes collections ne sont plus alimentées ; un retour arrière nécessite
+les anciennes routes et versions. L'API `startups/profil` fournit les
+répartitions par secteur et statut deeptech sur la période de création, ainsi
+que les effectifs annuels avec incubateur public renseigné. La classification
+BPI est celle du millésime observé, pas celle des années de création.
+
 
 ### `prix_laureats` — un document par lauréat
 
@@ -673,5 +702,5 @@ db.prix_effectifs_<version>.aggregate([
 | Prix                  | `prix.compute_prix()`                                                                                                                | `prix/prix_effectifs.parquet`, `prix_catalogue.parquet`, `prix_laureats.parquet`, `prix_entites.parquet`, `prix_meta.json`, `prix_non_rattaches.csv`, `prix_personnes.parquet` (interne) |
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |
-| Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups_effectifs.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                              |
+| Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                                        |
 | 7                     | `publish.publish()` puis `publish.publish_mongo()`                                                                                   | `publication/panel_erc/*.jsonl.gz` puis MongoDB                                                                                                                                          |
