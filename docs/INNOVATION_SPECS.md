@@ -184,8 +184,7 @@ statistique ou juridique.
 | [Horizon Europe — entités](https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-horizon-projects-entities/) | Source déjà utilisée par `horizon.py`, une ligne de participation ; `pilier_code`, `call_year`, identifiants et pays ; le champ source `fund_eur` est la contribution en euros | Accès API observé sans authentification, mais métadonnée `visibility=domain` : confirmer la pérennité d'accès et les droits de redistribution. `horizon.py` ne garde pas encore `fund_eur` dans ses données normalisées. Horizon Europe uniquement, pas de rétropolation Horizon 2020. |
 | `scanr-publications`                                                                                                         | `structured_acknowledgments.private_companies`, noms, mentions, rôles ; identifiants externes dont DOI                                                                         | Un exemple observé contient un rôle `funding`, ce qui ne prouve pas que toutes les mentions sont des financements. Couverture, méthode d'extraction, taux d'erreur, droits et identifiants OpenAlex à vérifier.                                                                        |
 | [Startups ESR](https://data.enseignementsup-recherche.gouv.fr/explore/assets/fr-esr-startup-esr-france/)                     | SIREN, date de création, structures liées, actifs, accompagnement, statut et observation                                                                                       | Licence Ouverte v2.0 selon la pièce jointe. Recensement ONR depuis 2012, complété par IRP et SATT ; couverture variable et délai de repérage.                                                                                                                                          |
-| [`fr-bpi-data-perimetres-startups`](fr-bpi-data-perimetres-startups.csv)                                                     | Copie locale fournie le 27 novembre 2026 : SIREN, `date_entree`, `secteur`, `secteur_deeptech`, indicateurs deeptech/greentech/industrie et champs de millésime                 | Accès ODS privé via `ODS_API_KEY` confirmé par l'utilisateur ; publication des agrégats autorisée, licence exacte à confirmer. Sans clé, l'API répond 404. La date d'entrée n'est pas une date de création ; le calcul ne dépend pas de la copie locale. |
-| Jeux BPI de financement et de levées (`fr-bpi-data-financement-entreprises`, `fr-bpi-data-levees-de-fonds`)                 | SIREN, événement et date, montants, devise et catégorie/type de financement selon le jeu                                                                                      | Copies locales de travail ; couverture, droits, complétude, doublons entre jeux et sens des montants à qualifier. Un événement recensé ne prouve ni le versement, ni son lien avec une recherche ESR. Ne pas additionner des totaux de tours répétés sur plusieurs lignes. |
+| Jeux BPI de perimetre, financement et de levées (`fr-bpi-data-perimetres-startups, fr-bpi-data-financement-entreprises`, `fr-bpi-data-levees-de-fonds`)                 | SIREN, date_entree, secteurs, événement et date, montants, devise et catégorie/type de financement selon le jeu                                                                                      | Accès ODS privé via `ODS_API_KEY` confirmé par l'utilisateur; couverture, droits, complétude, doublons entre jeux et sens des montants à qualifier. Un événement recensé ne prouve ni le versement, ni son lien avec une recherche ESR. Ne pas additionner des totaux de tours répétés sur plusieurs lignes. |
 | Labcom, Carnot, Cifre, CIR                                                                                                   | Besoins recensés par la note DGRI                                                                                                                                              | Sources, champs, rattachements et droits à obtenir ; pas d'indicateur publié par défaut.                                                                                                                                                                                               |
 
 ### 4.1 Résultats de la qualification initiale (18 novembre 2026)
@@ -329,26 +328,7 @@ par position à `structures_liees_id`.
 
 #### Qualification BPI et faisabilité ERC (27 novembre 2026)
 
-La copie locale [`fr-bpi-data-perimetres-startups.csv`](fr-bpi-data-perimetres-startups.csv)
-a été lue comme CSV séparé par `;`. Elle comporte 10 989 lignes et 10 989
-SIREN principaux non vides et distincts ; deux valeurs ont huit chiffres et
-ne satisfont donc pas le format SIREN attendu ; leur origine (dont une
-éventuelle perte de zéro initial) reste à vérifier, sans correction automatique.
-`date_entree` manque sur 3 907 lignes.
-Toutes les lignes portent `eventdate=2026-10-01` : c'est un millésime de
-collecte, pas une série historique. Le champ `secteur` a 14 libellés, dont
-« Non sectorisée » ; 3 546 lignes (32,3 %) ont `deeptech=True`, toutes avec
-un `secteur_deeptech` renseigné parmi cinq catégories. Les indicateurs
-`greentech`, `industrie` et `esr` sont également présents.
-
-Les 4 691 valeurs distinctes renseignées dans `sirenStartup` sont toutes
-retrouvées dans le champ principal `siren`, ce qui fournit une piste de
-jointure exacte pour le sous-ensemble correspondant. Ce contrôle est
-syntaxique et interne à la copie BPI : il ne valide ni une jointure à
-l'intégralité du jeu Startups ESR, ni la qualité métier ou l'actualité de
-l'identifiant. Conserver les SIREN comme chaînes, rejeter ou mettre en contrôle
-les identifiants invalides et mesurer les absences, doublons et conflits avant
-toute agrégation.
+Perimètre bpi:
 
 **Faisabilité : limitée pour affecter une discipline ERC, utile pour segmenter
 les startups.** Les panels ERC décrivent le sujet de recherche ; les secteurs
@@ -862,7 +842,7 @@ rattachée, y compris les tutelles OpenAlex disponibles ; les effectifs par
 valide, y compris les startups sans lien exploitable.
 
 Le pipeline facultatif `startups` télécharge
-`fr-esr-startup-esr-france` et le jeu BPI privé via `utils_ods` (`ODS_API_KEY`
+`fr-esr-startup-esr-france` et un jeu privé via `utils_ods` (`ODS_API_KEY`
 requis), joint les SIREN exacts et applique aux SIRET la règle commune
 Paysage (repli SIREN et successeurs), puis les tutelles scanR et la lignée
 OpenAlex lorsqu'elles sont disponibles. Si les fichiers de lignée manquent,
