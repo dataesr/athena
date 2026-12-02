@@ -38,9 +38,15 @@ Deux étapes, après l'étape 4 (top10/) et de préférence l'étape 6 (indicate
    Activité et parts se calculent sur toutes ses signatures lues (tous pays lus confondus).
    Pays : ceux où sont affiliés au moins VIVIER_PART_MIN_PAYS de ses articles récents ; même
    règle pour tous les pays, France comprise.
-   Établissements français (ROR, lignée OpenAlex corrigée comme à l'étape 6) : ceux auxquels
-   sont affiliés au moins VIVIER_PART_MIN_ETABLISSEMENT de ses articles récents ; un chercheur
-   d'UMR compte pour l'UMR, ses universités et le CNRS.
+   Établissements français : ceux auxquels sont affiliés au moins VIVIER_PART_MIN_ETABLISSEMENT
+   de ses articles récents. Une institution OpenAlex compte pour elle-même (ROR) et, quand scanR
+   connaît une structure qui porte ce ROR (laboratoire RNSR...), pour ses établissements tutelles
+   (règle scanR, affiliations.etablissements_institutions) : un chercheur d'UMR compte pour l'UMR,
+   ses universités et ses organismes tutelles. PAS de lignée OpenAlex (réservée à la
+   bibliométrie), pour que les viviers aient le même rattachement que les candidatures et
+   lauréats (ERC, ANR, prix). Vue avec composantes (entite_type = etablissement_avec_composantes,
+   super-organisations de scanR : PSL et ENS, EPHE...) : même règle sur l'ensemble formé par
+   l'établissement et ses composantes.
    Discipline : publications_auteurs.poids_disciplines(), même règle que les lauréats de prix :
    part de ses articles de la période par panel ; discipline principale = la plus fréquente
    (à égalité : code le plus petit).
@@ -72,13 +78,14 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from .common import DOMAINES_NOMS, PAYS_NOMS, connect
+from .common import DOMAINES_NOMS, PAYS_NOMS, connect, pays_list_sql
 from .config import (NOMENCLATURE_DISCIPLINAIRE, DATA_DIR, ERC_DIR, ETAB_COUNTRIES, ETAB_EXCLUDE, LINEAGE_CUTS, PAYS_FR, SNAPSHOT, TOP_SHARE,
                      VIVIER_ANNEE_FIN, VIVIER_PART_MIN_PAYS, VIVIER_PAYS, VIVIER_ANNEES_RECENTES, VIVIER_ANNEE_DEBUT,
                      VIVIER_LIVRES_DOMAINES, VIVIER_LIVRES_TYPES, VIVIER_MAX_AUTEURS_PAR_ARTICLE, VIVIER_MIN_PUBLICATIONS,
                      VIVIER_MIN_PUBLICATIONS_RECENTES, VIVIER_PUB_TYPES,
                      VIVIER_MIN_AUTEUR_PRINCIPAL, VIVIER_MIN_TOP10, VIVIER_PART_MIN_ETABLISSEMENT,
-                     VIVIER_PERIMETRE, VIVIER_PUB_ANNEE_MIN, VIVIER_SEUIL_FRACTION_TOP10, VIVIERS_DIR)
+                     VIVIER_PERIMETRE, VIVIER_PUB_ANNEE_MIN, VIVIER_SEUIL_FRACTION_TOP10, VIVIERS_DIR,
+                     REFERENTIEL_DIR)
 from .publications_auteurs import extraire_publications, poids_disciplines
 from .disciplines import disciplines_path
 
@@ -200,7 +207,7 @@ def _textes_publics(*, perimetre, types, debut, fin, debut_recent, min_publicati
           "La règle est la même pour tous les pays."),
         p(f"Établissement : un chercheur compte pour un établissement si au moins "
           f"{_pct(part_min_etablissement)} de ses publications {recent} y sont signées.",
-          "Un chercheur d'unité mixte compte pour l'unité, ses universités et ses organismes."),
+          "Un chercheur d'unité mixte compte pour l'unité et ses établissements tutelles (scanR)."),
         p("Discipline : chaque chercheur est classé dans le panel ERC où il publie le plus.",
           "Un autre décompte le répartit entre ses panels, en proportion de ses publications."),
         p(f"Chercheur « top {top} » : au moins {_nb(min_top10, 'article')} parmi les {top} les plus "
@@ -273,11 +280,13 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
                     min_auteur_principal: int = VIVIER_MIN_AUTEUR_PRINCIPAL,
                     livres_types=VIVIER_LIVRES_TYPES, livres_domaines=VIVIER_LIVRES_DOMAINES,
                     etab_countries=ETAB_COUNTRIES, lineage_cuts=LINEAGE_CUTS, etab_exclude=ETAB_EXCLUDE,
-                    erc_dir: str = ERC_DIR, out_suffix: str = "", verbose: bool = True) -> dict:
+                    erc_dir: str = ERC_DIR, ref_dir: str = REFERENTIEL_DIR, out_suffix: str = "",
+                    verbose: bool = True) -> dict:
     """Chercheurs actifs et effectifs des viviers (voir l'en-tête).
     erc_dir : pays de la comparaison ERC (pour pays_sans_comparaison_erc).
     out_suffix : ajouté aux noms des sorties (essais d'autres fenêtres ou seuils)."""
-    from .indicators import _fichier_top10, _preparer_etablissements
+    from .indicators import _fichier_top10
+    from .affiliations import composantes_ror, etablissements_institutions
 
     viviers_dir, data_dir = Path(viviers_dir), Path(data_dir)
     auteurs = viviers_dir / "auteurs"
@@ -384,31 +393,52 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
     """)
 
     # Rattachement aux établissements : part des articles récents affiliés à l'établissement
-    # (institution ou l'une de ses tutelles, lignée corrigée), parmi les entités de l'étape 6
-    _preparer_etablissements(con, data_dir, etab_countries, lineage_cuts, etab_exclude, None, 0, None)
+    # (institution, ou établissement tutelle d'une structure scanR qui porte son ROR ; pas de
+    # lignée OpenAlex : même règle que les programmes, affiliations.etablissements_institutions),
+    # parmi les entités de l'étape 6
+    f_inst = data_dir / "institutions.parquet"
+    rors_fr = [r[0] for r in con.execute(f"""
+        SELECT DISTINCT ror FROM read_parquet('{f_inst}')
+        WHERE ror IS NOT NULL AND ror <> '' AND country_code IN ({pays_list_sql(PAYS_FR)})""").fetchall()]
+    con.register("inst_etab_df", etablissements_institutions(rors_fr, str(data_dir), ref_dir))
+    con.execute(f"""
+        CREATE TEMP TABLE cible AS
+        SELECT DISTINCT i.inst_id, m.entite_id
+        FROM read_parquet('{f_inst}') i JOIN inst_etab_df m ON i.ror = m.ror
+    """)
+    con.register("composantes_df", composantes_ror(ref_dir))
     if f_ent.exists():
         con.execute(f"""CREATE TEMP TABLE etabs AS SELECT entite_id FROM read_parquet('{f_ent}')
                         WHERE entite_type = 'etablissement'""")
     else:
         if verbose:
             print(f"{f_ent} absent : rattachement à tous les ROR français (lancer compute_indicators())")
-        con.execute("CREATE TEMP TABLE etabs AS SELECT DISTINCT entite_id FROM cible")
+        excl = pays_list_sql([r.split("/")[-1] for r in (etab_exclude or [])]) or "NULL"
+        con.execute(f"CREATE TEMP TABLE etabs AS SELECT DISTINCT entite_id FROM cible WHERE entite_id NOT IN ({excl})")
     con.execute(f"""
-        CREATE TEMP TABLE ratt AS
+        CREATE TEMP TABLE se AS
         WITH si AS (
             SELECT s.author_id, s.work_id, unnest(s.inst_ids) AS inst_id
             FROM sig s JOIN actifs a USING (author_id)
             WHERE s.annee >= {debut_recent}
-        ), se AS (
-            SELECT DISTINCT si.author_id, si.work_id, c.entite_id
-            FROM si JOIN cible c USING (inst_id)
-            WHERE c.entite_id IN (SELECT entite_id FROM etabs)
         )
-        SELECT se.author_id, se.entite_id, count(*) AS n, count(*) / any_value(a.nb_publications_recentes) AS part
-        FROM se JOIN actifs a USING (author_id)
-        GROUP BY 1, 2
-        HAVING count(*) / any_value(a.nb_publications_recentes) >= {float(part_min_etablissement)}
+        SELECT DISTINCT si.author_id, si.work_id, c.entite_id
+        FROM si JOIN cible c USING (inst_id)
+        WHERE c.entite_id IN (SELECT entite_id FROM etabs)
     """)
+    # ratt : établissement seul ; ratt_comp : établissement avec ses composantes (un article
+    # affilié à l'établissement ou à l'une de ses composantes compte une fois)
+    for table, source in (("ratt", "se"),
+                          ("ratt_comp", "(SELECT DISTINCT se.author_id, se.work_id, k.entite_id "
+                                        "FROM se JOIN composantes_df k ON se.entite_id = k.ror)")):
+        con.execute(f"""
+            CREATE TEMP TABLE {table} AS
+            SELECT x.author_id, x.entite_id, count(*) AS n,
+                   count(*) / any_value(a.nb_publications_recentes) AS part
+            FROM {source} x JOIN actifs a USING (author_id)
+            GROUP BY 1, 2
+            HAVING count(*) / any_value(a.nb_publications_recentes) >= {float(part_min_etablissement)}
+        """)
 
     # Disciplines : part des articles de la fenêtre par panel
     poids_disciplines(con, "(SELECT s.* FROM sig s JOIN actifs USING (author_id))", "author_id", f_disc)
@@ -417,6 +447,8 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
     chercheurs = con.execute("""
         WITH e AS (SELECT author_id, list(entite_id ORDER BY part DESC, entite_id) AS entites
                    FROM ratt GROUP BY 1),
+             ec AS (SELECT author_id, list(entite_id ORDER BY part DESC, entite_id) AS entites_avec_composantes
+                    FROM ratt_comp GROUP BY 1),
              pa AS (SELECT author_id, list(pays_code ORDER BY part DESC, pays_code) AS pays
                     FROM ratt_pays GROUP BY 1),
              p AS (SELECT author_id,
@@ -427,12 +459,13 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
                    FROM poids GROUP BY 1)
         SELECT a.author_id AS chercheur_id, a.nom, a.orcid, coalesce(pa.pays, []) AS pays,
                coalesce(e.entites, []) AS entites,
+               coalesce(ec.entites_avec_composantes, []) AS entites_avec_composantes,
                p.discipline_code, p.domaine_code, coalesce(p.disciplines, []) AS disciplines,
                a.nb_publications, a.nb_publications_recentes, a.nb_livres_chapitres,
                a.nb_publications_auteur_principal, a.auteur_principal,
                a.nb_articles_top10, a.nb_articles_top10_cites, a.top10,
                a.annee_premiere_publication, a.annee_derniere_publication
-        FROM actifs a LEFT JOIN e USING (author_id) LEFT JOIN pa USING (author_id)
+        FROM actifs a LEFT JOIN e USING (author_id) LEFT JOIN ec USING (author_id) LEFT JOIN pa USING (author_id)
         LEFT JOIN p USING (author_id)
         WHERE e.author_id IS NOT NULL OR list_contains(pa.pays, 'FR')
         ORDER BY a.author_id
@@ -442,6 +475,7 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
     effectifs = con.execute("""
         WITH ea AS (
             SELECT 'etablissement' AS entite_type, entite_id, author_id FROM ratt
+            UNION ALL SELECT 'etablissement_avec_composantes', entite_id, author_id FROM ratt_comp
             UNION ALL SELECT 'pays', pays_code, author_id FROM ratt_pays
         )
         SELECT ea.entite_type, ea.entite_id, p.discipline_code,
@@ -454,7 +488,7 @@ def compute_viviers(viviers_dir: str = VIVIERS_DIR, data_dir: str = DATA_DIR,
                    AS nb_chercheurs_auteur_principal
         FROM ea JOIN poids p USING (author_id) JOIN actifs a USING (author_id)
         GROUP BY 1, 2, 3
-        ORDER BY CASE ea.entite_type WHEN 'pays' THEN 0 ELSE 1 END, 2, 3
+        ORDER BY CASE ea.entite_type WHEN 'pays' THEN 0 WHEN 'etablissement' THEN 1 ELSE 2 END, 2, 3
     """).df()
 
     ctrl = con.execute(f"""

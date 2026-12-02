@@ -14,7 +14,8 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from .affiliations import RNSR_RE, ROR_RE, rattacher_structures, tutelles_ror
+from .affiliations import (ENTITE_AVEC_COMPOSANTES, RNSR_RE, ROR_RE, composantes_ror, etablissements_ror,
+                           rattacher_structures)
 from .common import telecharger
 from .config import (DATA_DIR, NOMENCLATURE_DISCIPLINAIRE, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR,
                      REFERENTIEL_DIR)
@@ -22,6 +23,7 @@ from .disciplines import disciplines_path
 from .openalex_s3 import extract_file, out_name, readable_url, run_files, short_id
 from .referentiel import (
     _VERSION_TUTELLES,
+    composantes_paysage_path,
     correspondance_paysage_path,
     siret_paysage_path,
     successeurs_paysage_path,
@@ -366,9 +368,15 @@ def _valider_identifiant(type_source, valeur):
     return type_attendu, identifiant if valide else None
 
 
+# Règle de rattachement des déposants : à changer quand la règle change, pour forcer le recalcul
+# d'un dossier « rattachement » existant (ses empreintes d'entrées ne suffisent pas à le voir).
+# 2 : établissements français sans lignée OpenAlex (scanR fait foi), vue avec composantes.
+REGLE_RATTACHEMENT = 2
+
+
 def _references(ref_dir):
     chemins = [correspondance_paysage_path(ref_dir), successeurs_paysage_path(ref_dir),
-               siret_paysage_path(ref_dir), tutelles_rnsr_path(ref_dir)]
+               siret_paysage_path(ref_dir), composantes_paysage_path(ref_dir), tutelles_rnsr_path(ref_dir)]
     absents = [str(path) for path in chemins if not path.is_file()]
     if absents:
         raise FileNotFoundError("Référentiels manquants : " + ", ".join(absents))
@@ -485,7 +493,8 @@ def rattacher_deposants(normalise, sortie, ref_dir, data_dir):
             if lignee_disponible:
                 rors = con.execute("SELECT DISTINCT ror_origine FROM liens_directs").df()["ror_origine"]
                 if not rors.empty:
-                    con.register("lignee_df", tutelles_ror(rors, str(data_dir)))
+                    # pas de lignée OpenAlex pour les établissements français (scanR fait foi)
+                    con.register("lignee_df", etablissements_ror(rors, str(data_dir), str(ref_dir)))
                     con.execute("""
                         CREATE TEMP TABLE liens_lignee AS
                         SELECT DISTINCT d.ligne_source, d.position, d.famille_id,
@@ -497,7 +506,18 @@ def rattacher_deposants(normalise, sortie, ref_dir, data_dir):
                     con.execute("CREATE TEMP TABLE liens_lignee AS SELECT * FROM liens_directs WHERE false")
             else:
                 con.execute("CREATE TEMP TABLE liens_lignee AS SELECT * FROM liens_directs WHERE false")
-            con.execute("CREATE TEMP TABLE liens_entites AS SELECT * FROM liens_directs UNION SELECT * FROM liens_lignee")
+            # vue avec composantes (super-organisations de scanR : PSL et ENS, EPHE...)
+            con.register("composantes_df", composantes_ror(str(ref_dir)))
+            con.execute(f"""
+                CREATE TEMP TABLE liens_entites AS
+                WITH etab AS (SELECT *, 'etablissement' AS entite_type FROM liens_directs
+                              UNION SELECT *, 'etablissement' AS entite_type FROM liens_lignee)
+                SELECT * FROM etab
+                UNION
+                SELECT e.ligne_source, e.position, e.famille_id, e.ror_origine, c.entite_id,
+                       'composante' AS origine, '{ENTITE_AVEC_COMPOSANTES}' AS entite_type
+                FROM etab e JOIN composantes_df c ON e.entite_id = c.ror
+            """)
             comptes = {
                 row[0]: row[1] for row in con.execute(
                     "SELECT statut, count(*) FROM deposants GROUP BY statut").fetchall()
@@ -532,12 +552,15 @@ def rattacher_deposants(normalise, sortie, ref_dir, data_dir):
                 )
             },
             "lignee_openalex_disponible": lignee_disponible,
+            "regle_rattachement": REGLE_RATTACHEMENT,
             "controles": controles,
             "methode": [
                 "Organisations déposantes uniquement ; les personnes ne sont pas rattachées.",
                 "Identifiants typés résolus par la règle commune Athena ; RNSR sans ROR direct non attribué.",
                 "Un déposant avec plusieurs ROR directs distincts est ambigu et n'est pas attribué.",
                 "Les liens de tutelle sont indirects et ne prouvent pas la propriété juridique.",
+                "Pas de lignée OpenAlex pour les établissements français (scanR fait foi) ; vue avec composantes "
+                "(entite_type etablissement_avec_composantes) : un établissement et ses établissements composantes.",
                 "Les liens restent au grain du déposant source ; dédoublonner les familles avant tout comptage.",
             ],
         }
@@ -658,6 +681,9 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
     sortie = data_dir / "innovation" / "brevets" / "indicateurs"
     meta_normalise = json.loads((normalise / "brevets_normalisation_meta.json").read_text(encoding="utf-8"))
     meta_ratt = json.loads((rattachement / "brevets_rattachement_meta.json").read_text(encoding="utf-8"))
+    if meta_ratt.get("regle_rattachement") != REGLE_RATTACHEMENT:
+        raise ValueError(f"Rattachement calculé avec une autre règle ({meta_ratt.get('regle_rattachement')}, "
+                         f"attendu {REGLE_RATTACHEMENT}) : supprimer {rattachement} et relancer compute_brevets")
     if meta_ratt["source_normalisation"] != meta_normalise["source"]:
         raise ValueError("Rattachement et normalisation issus de sources différentes")
     fichiers = {}
@@ -721,7 +747,7 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
                 CREATE TEMP TABLE familles_entites AS
                 SELECT famille_id, annee, 'FR' AS entite_id, 'pays' AS entite_type FROM france
                 UNION
-                SELECT DISTINCT f.famille_id, f.annee, r.entite_id, 'etablissement' AS entite_type
+                SELECT DISTINCT f.famille_id, f.annee, r.entite_id, r.entite_type
                 FROM france f JOIN rattachements r USING (famille_id) WHERE r.entite_id IS NOT NULL
             """)
             # Les liens scanR sont utilisés tels quels : leur nature exacte (citation ou autre) reste à confirmer.
@@ -898,6 +924,9 @@ def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR,
             raise FileNotFoundError("Lignée OpenAlex incomplète : institutions et inst_lineage sont requis ensemble")
         if all(p.is_file() for p in lineage):
             references += lineage
+        if meta.get("regle_rattachement") != REGLE_RATTACHEMENT:
+            raise ValueError(f"Rattachement calculé avec une autre règle ({meta.get('regle_rattachement')}, "
+                             f"attendu {REGLE_RATTACHEMENT}) : supprimer {rattachement} et relancer")
         if (meta["acteurs_sha256"] != _empreinte(normalise / "brevets_acteurs.parquet")
                 or meta["lignee_openalex_disponible"] != all(p.is_file() for p in lineage)
                 or any(meta["empreintes_entrees"].get(str(p)) != _empreinte(p) for p in references)):

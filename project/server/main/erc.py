@@ -47,8 +47,13 @@ Règles
   CNRS dans une UMR compte aussi pour les universités tutelles de l'UMR. Chaque structure
   est remplacée par son successeur Paysage (fusions, changements de nom), pour tout
   afficher sur les établissements actuels, puis convertie en ROR (table Paysage -> ROR).
-  Si ERC_RATTACHEMENT_LIGNEE, le projet compte aussi pour les tutelles OpenAlex de ces
-  ROR (même règle que les articles). Les participations sans aucun établissement sont
+  Pas de lignée OpenAlex pour les établissements français (réservée à la bibliométrie : scanR
+  fait foi) ; si ERC_RATTACHEMENT_LIGNEE, un établissement ÉTRANGER compte aussi pour ses
+  tutelles OpenAlex étrangères (affiliations.etablissements_ror). Vue avec composantes
+  (entite_type = etablissement_avec_composantes) : un établissement et ses établissements
+  composantes (super-organisations de scanR, relation Paysage « Établissement-composante » :
+  PSL et ENS, EPHE, ESPCI...), comme le tableau de bord « Financements par AAP »
+  (affiliations.vue_composantes). Les participations sans aucun établissement sont
   listées dans erc_non_rattaches.csv.
   Pays : pays de la structure, en code ISO2 comme OpenAlex (GB et GR), outre-mer sous FR.
   Comptage entier : un projet compte 1 pour chaque entité présente (une Synergy à
@@ -56,7 +61,8 @@ Règles
 
 Sorties (dans ERC_DIR = <DATA_DIR>/erc/)
 ----------------------------------------
-  erc_effectifs.parquet     une ligne par entite_type x entite_id x annee_appel x
+  erc_effectifs.parquet     une ligne par entite_type (monde | pays | etablissement |
+                            etablissement_avec_composantes) x entite_id x annee_appel x
                             discipline_code x type_bourse :
                               nb_candidatures, nb_candidatures_retenues, nb_laureats,
                               nb_laureats_arrivees, nb_laureats_departs,
@@ -93,7 +99,8 @@ from .config import (NOMENCLATURE_DISCIPLINAIRE, DATA_DIR, ERC_ANNEES_PROVISOIRE
                      ERC_PAYS_COMPARAISON_N, ERC_RATTACHEMENT_LIGNEE, ERC_ROLE_PI,
                      ERC_SEUIL_ANNEE_COMPLETE, ERC_THEMA, ERC_TYPES_BOURSE, ERC_TYPES_PRINCIPAUX,
                      HORIZON_DIR, HORIZON_ODS_LAUREATS, HORIZON_ODS_SOUMIS, PAYS_FR, REFERENTIEL_DIR)
-from .affiliations import lignes_entites, rattacher_structures, tutelles_ror
+from .affiliations import (composantes_ror, etablissements_ror, lignes_entites, rattacher_structures,
+                           vue_composantes)
 from .horizon import lire_horizon, participations
 from .programmes import effectifs_projets, nommer_entites, non_rattaches as non_rattaches_programme
 from .disciplines import disciplines_path
@@ -243,7 +250,9 @@ def _methode(meta: dict) -> list:
         "projet hébergé par un organisme dans une unité mixte compte aussi pour les universités et "
         "écoles tutelles de l'unité. Les structures fusionnées ou renommées sont remplacées par "
         "l'établissement actuel (successeurs Paysage)"
-        + (" ; un projet compte aussi pour les tutelles de ces établissements, comme les articles"
+        + ". La vue « avec composantes » réunit un établissement et ses établissements composantes "
+        "(par exemple PSL avec l'ENS, l'EPHE, l'ESPCI...), comme dans scanR"
+        + (" ; un établissement étranger compte aussi pour ses tutelles (lignée OpenAlex)"
            if meta["parametres"]["rattachement_lignee"] else "") + ".",
         "Pays : pays de la structure de dépôt (candidatures) ou de signature (lauréats), pas la "
         "nationalité du porteur.",
@@ -292,8 +301,7 @@ def compute_erc(erc_dir: str = ERC_DIR, horizon_dir: str = HORIZON_DIR, data_dir
 
     # Établissements : ROR de la structure, puis tutelles ; pays : pays de la structure
     rors = sorted(set(tous_liens["ror"]))
-    lien = (tutelles_ror(rors, data_dir) if rattachement_lignee
-            else pd.DataFrame({"ror": rors, "entite_id": rors}))
+    lien = etablissements_ror(rors, data_dir, ref_dir, lignee_etranger=rattachement_lignee)
 
     def _long(d, src):
         # monde, pays, établissements : règle commune (affiliations.lignes_entites)
@@ -302,6 +310,9 @@ def compute_erc(erc_dir: str = ERC_DIR, horizon_dir: str = HORIZON_DIR, data_dir
     # Une ligne par (entité, projet) : déposé dans l'entité (d), signé dans l'entité (s), et
     # nombre de porteurs de chaque côté (programmes.effectifs_projets, commun aux programmes)
     lignes = pd.concat([_long(soumis, "d"), _long(laureats, "s")], ignore_index=True)
+    # vue avec composantes (super-organisations de scanR) : entite_type = etablissement_avec_composantes
+    comp = composantes_ror(ref_dir)
+    lignes = pd.concat([lignes, vue_composantes(lignes, comp)], ignore_index=True)
     eff = effectifs_projets(lignes, projets, ["annee_appel", "discipline_code", "type_bourse"], pi=True)
     con = duckdb.connect()
     con.register("eff", eff)
@@ -327,8 +338,14 @@ def compute_erc(erc_dir: str = ERC_DIR, horizon_dir: str = HORIZON_DIR, data_dir
 
     # Entités présentes (complètent la collection « entites »)
     cols_tot = ["nb_candidatures", "nb_candidatures_retenues", "nb_laureats"]
-    tot = (eff[eff["entite_type"] != "monde"].groupby(["entite_type", "entite_id"])
+    tot = (eff[eff["entite_type"].isin(["pays", "etablissement"])].groupby(["entite_type", "entite_id"])
            [cols_tot].sum().reset_index())
+    # établissements à composantes présents seulement par leurs composantes : ajoutés (0 en propre)
+    seuls = sorted(set(eff.loc[eff["entite_type"] == "etablissement_avec_composantes", "entite_id"])
+                   - set(tot.loc[tot["entite_type"] == "etablissement", "entite_id"]))
+    if seuls:
+        tot = pd.concat([tot, pd.DataFrame({"entite_type": "etablissement", "entite_id": seuls,
+                                            **{c: 0 for c in cols_tot}})], ignore_index=True)
     # (les sommes sur années et panels sont exactes : un projet n'a qu'une année et un panel)
     # nom (Paysage, sinon libellé de la source) et pays (pays des participations) : règle commune
     tot = nommer_entites(tot, tous_liens, lien, ref_dir, pays="source", cle="project_id")

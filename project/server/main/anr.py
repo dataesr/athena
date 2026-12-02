@@ -32,10 +32,18 @@ Règles (communes avec l'ERC et les prix)
     (LabCom, Chaires industrielles, ASTRID), specifiques (Flash, appels thématiques...),
     avant_aapg (2005-2013). Fonction de l'instrument et de l'année : une colonne de plus dans
     anr_effectifs, sans changer le grain. Voir ANR_COMPOSANTES dans config.py.
-  Établissement : affiliations.rattacher_structures sur participant_id : la structure (Paysage
-    -> successeur -> ROR) et, pour un laboratoire RNSR, TOUTES ses tutelles (relation
-    « établissement tutelle » du référentiel scanR, pas les « établissements participants »),
-    puis, si ANR_RATTACHEMENT_LIGNEE, les tutelles OpenAlex (lignée du snapshot).
+  Établissement : participations de scanR, qui FONT FOI (participations_scanr.py), sans lignée
+    OpenAlex (réservée à la bibliométrie), avec les règles du tableau de bord « Financements par
+    AAP » (dataesr/tableaux) pour avoir les mêmes chiffres : structure d'accueil et ses tutelles
+    (« établissement tutelle », successeur Paysage), établissements français actifs (universités,
+    écoles, organismes), Paysage -> ROR. Deux vues :
+      entite_type = etablissement                    l'établissement seul (participant_id =
+                                                     l'établissement)
+      entite_type = etablissement_avec_composantes   l'établissement et ses établissements
+                                                     composantes (super-organisations de scanR :
+                                                     PSL et ENS, EPHE, ESPCI...), pour les seuls
+                                                     établissements à composantes
+                                                     (affiliations.vue_composantes)
     TOUS les partenaires comptent ; le rôle de coordinateur est gardé (nb_laureats_coordination)
     mais n'est pas le comptage par défaut.
   Pays : pays de la structure (mainAddress.iso3 de scanR), outre-mer sous FR. Un partenaire sans
@@ -56,7 +64,9 @@ Règles (communes avec l'ERC et les prix)
     ou projet sans participation identifiée dans scanR), ceux de la base des projets (mêmes valeurs
     quand les deux existent ; alerte sinon). source_montant = scanr_participations | scanr_projets.
     montant_laureats d'une entité n'est PAS additif entre entités : une participation compte
-    en entier pour sa structure, chacune de ses tutelles et leur lignée.
+    en entier pour sa structure et chacune de ses tutelles ; avec composantes, les lignes de
+    l'établissement et de ses composantes s'additionnent, comme le tableau de bord
+    (une participation dont la composante et l'établissement sont tutelles compte deux fois).
   Comptage entier : un projet compte 1 pour chaque entité présente.
 
 Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
@@ -65,7 +75,8 @@ Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
                                annee_appel x discipline_code x instrument_code (+ composante,
                                fonction des deux) : nb_laureats,
                                nb_laureats_coordination, nb_participations_laureates,
-                               montant_laureats
+                               montant_laureats ; entite_type etablissement_avec_composantes pour la
+                               vue avec composantes
   anr_projets.parquet          (publiée) une ligne par projet : projet_id, acronyme, titre,
                                statut (laureat), annee_appel, appel_code, instrument_code,
                                groupe_instrument, composante, comite_code, budget_total, budget_finance,
@@ -74,16 +85,15 @@ Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
                                nb_participations_rattachees, nb_partenaires_entreprises,
                                entites (ROR et pays pour lesquels le projet compte),
                                partenaires (liste : participation_id, nom, role, coordinateur,
-                               participant_id, type_identifiant, categorie, categorie_source,
-                               siren, ror, pays_code, montant, rattachee)
+                               participant_id, categorie, categorie_source, siren, pays_code,
+                               montant, etablissements (ROR, vue de l'établissement), rattachee)
   anr_participations.parquet   une ligne par participation (mêmes champs que partenaires, plus
-                               projet_id, source_montant, nb_tutelles_rnsr)
+                               projet_id, identifie_scanr, source_montant)
   anr_entites.parquet          entités présentes : entite_id, entite_type, nom, pays_code,
-                               nb_laureats (sert à compléter la collection « entites »)
-  anr_non_rattaches.csv        participations sans établissement (à identifier dans scanR)
-  anr_controle_scanr.csv       participations dont les participants (structure + tutelles) diffèrent
-                               des participations de scanR, qui font foi (controle_scanr.py ; alerte
-                               au-delà de SCANR_SEUIL_ALERTE)
+                               paysage_ids, nb_laureats, nb_laureats_avec_composantes (sert à
+                               compléter la collection « entites »)
+  anr_non_rattaches.csv        établissements de scanR retenus mais sans ROR (à corriger dans
+                               Paysage), avec le nombre de projets
   anr_meta.json                (publiée) source, années (dont provisoires), instruments, groupes et
                                composantes,
                                couverture (panel, rattachement), contrôles, méthode
@@ -101,26 +111,28 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from .affiliations import lignes_entites, rattacher_structures, tutelles_ror
-from .common import pays_entite
+from .affiliations import composantes_ror, vue_composantes
+from .common import PAYS_NOMS, pays_entite
 from .config import (ANR_ANNEE_AAPG, ANR_ANNEES_PROVISOIRES, ANR_COMPOSANTE_DEFAUT,
                      ANR_COMPOSANTE_INTERNATIONAL_MOTIF, ANR_COMPOSANTES, ANR_COMPOSANTES_INSTRUMENTS,
                      ANR_DIR, ANR_GROUPE_DEFAUT, ANR_GROUPES_INSTRUMENTS, ANR_PLAN_ACTION_URL,
                      ANR_GROUPES_LIBELLES, ANR_INSTRUMENTS_ALIAS, ANR_INSTRUMENTS_LIBELLES,
-                     ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE, ANR_RATTACHEMENT_LIGNEE,
+                     ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE,
                      ANR_SEUIL_ANNEE_COMPLETE, ANR_TYPES, DATA_DIR, NOMENCLATURE_DISCIPLINAIRE,
                      PROJETS_DIR, REFERENTIEL_DIR)
-from .controle_scanr import appliquer_montants_scanr, controler_participants
+from .controle_scanr import appliquer_montants_scanr
 from .disciplines import ajouter_disciplines
 from .horizon import pays_iso2
 from .projets_scanr import _iter_scanr, download_scanr
-from .programmes import effectifs_projets, nommer_entites, non_rattaches
+from .participations_scanr import lignes_etablissements, lire_participations_scanr, telecharger_participations
+from .programmes import effectifs_projets
+from .referentiel import charger_correspondance_paysage
 
 EFFECTIFS = ["nb_laureats", "nb_laureats_coordination", "nb_participations_laureates", "montant_laureats"]
 # kind de la structure scanR -> categorie du partenaire
 CATEGORIES_SCANR = {"Secteur privé": "entreprise", "Structure de recherche": "public", "Secteur public": "public"}
-CHAMPS_PARTENAIRES = ["participation_id", "nom", "role", "coordinateur", "participant_id", "type_identifiant",
-                      "categorie", "categorie_source", "siren", "ror", "pays_code", "montant", "rattachee"]
+CHAMPS_PARTENAIRES = ["participation_id", "nom", "role", "coordinateur", "participant_id", "categorie",
+                      "categorie_source", "siren", "pays_code", "montant", "etablissements", "rattachee"]
 
 
 def _json(v):
@@ -347,17 +359,25 @@ def partenariat_entreprise(projets: pd.DataFrame, parts: pd.DataFrame) -> dict:
 
 # --- Calcul -------------------------------------------------------------------------------
 
-def _tables_projets(projets: pd.DataFrame, parts: pd.DataFrame, lignes: pd.DataFrame) -> pd.DataFrame:
-    """anr_projets : projets + entites (liste triée) + partenaires (liste de structures)."""
+def _tables_projets(projets: pd.DataFrame, parts: pd.DataFrame, lignes: pd.DataFrame,
+                    etab: pd.DataFrame) -> pd.DataFrame:
+    """anr_projets : projets + entites (pays et établissements, liste triée) + partenaires (liste
+    de structures, avec les établissements de chaque participation : vue de l'établissement)."""
+    calcules = {"siren": "NULL::VARCHAR", "etablissements": "coalesce(e.etablissements, []::VARCHAR[])",
+                "rattachee": "e.etablissements IS NOT NULL"}
     with duckdb.connect() as con:
         con.register("projets", projets)
-        con.register("parts", parts[["projet_id", *[c for c in CHAMPS_PARTENAIRES if c != "siren"]]])
-        con.register("lignes", lignes[["projet_id", "entite_type", "entite_id"]])
-        champs = ", ".join(f"{c} := {'NULL::VARCHAR' if c == 'siren' else c}" for c in CHAMPS_PARTENAIRES)
+        con.register("parts", parts[["projet_id", *[c for c in CHAMPS_PARTENAIRES if c not in calcules]]])
+        con.register("lignes", lignes[["projet_id", "entite_id"]])
+        con.register("etab", etab[["participation_id", "entite_id"]])
+        champs = ", ".join(f"{c} := {calcules.get(c, 'parts.' + c)}" for c in CHAMPS_PARTENAIRES)
         return con.execute(f"""
-            WITH pa AS (
-                SELECT projet_id, list(struct_pack({champs}) ORDER BY participation_id) AS partenaires
-                FROM parts GROUP BY projet_id),
+            WITH e AS (
+                SELECT participation_id, list_sort(list(DISTINCT entite_id)) AS etablissements
+                FROM etab GROUP BY participation_id),
+            pa AS (
+                SELECT parts.projet_id, list(struct_pack({champs}) ORDER BY parts.participation_id) AS partenaires
+                FROM parts LEFT JOIN e USING (participation_id) GROUP BY parts.projet_id),
             en AS (
                 SELECT projet_id, list_sort(list(DISTINCT entite_id)) AS entites
                 FROM lignes GROUP BY projet_id)
@@ -367,10 +387,19 @@ def _tables_projets(projets: pd.DataFrame, parts: pd.DataFrame, lignes: pd.DataF
         """).df()
 
 
+def _effectifs(lignes: pd.DataFrame, projets: pd.DataFrame, dims: list) -> pd.DataFrame:
+    """Effectifs des lauréats (programmes.effectifs_projets ; src = "s" tant que les candidatures
+    ANR ne sont pas disponibles), aux noms de anr_effectifs."""
+    eff = effectifs_projets(lignes.rename(columns={"projet_id": "project_id"}).assign(src="s"),
+                            projets.rename(columns={"projet_id": "project_id"}).assign(laureat=True),
+                            dims, pi=True, coordination=True, montant=True)
+    eff = eff.rename(columns={"nb_pi_laureats": "nb_participations_laureates"})
+    return eff[["entite_type", "entite_id", *dims, *EFFECTIFS]]
+
+
 def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: str = PROJETS_DIR,
                 ref_dir: str = REFERENTIEL_DIR, nomenclature: str = NOMENCLATURE_DISCIPLINAIRE,
-                types=ANR_TYPES, rattachement_lignee: bool = ANR_RATTACHEMENT_LIGNEE,
-                annees_provisoires_imposees=ANR_ANNEES_PROVISOIRES,
+                types=ANR_TYPES, annees_provisoires_imposees=ANR_ANNEES_PROVISOIRES,
                 seuil_annee_complete: float = ANR_SEUIL_ANNEE_COMPLETE,
                 verbose: bool = True) -> dict:
     """Calcule les tables anr_* (voir l'en-tête). Renvoie un résumé (valeurs simples)."""
@@ -390,37 +419,46 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
     projets, info_aboutness = panels_projets(projets, nomenclature, data_dir, verbose)
     aboutness_complet = bool(info_aboutness.get("complet"))
 
-    # Affiliations : règle commune (structure + toutes les tutelles RNSR + lignée OpenAlex)
-    parts, liens = rattacher_structures(parts, ref_dir)
-    parts["siren"] = None   # identifiant des entreprises : à venir
-    # Contrôle : mêmes participants (structure + tutelles) que les participations de scanR, qui
-    # font foi ; seules les structures identifiées par scanR sont comparées (scanR n'a pas de
-    # participation pour les autres, résolues ici par SIRET / UAI)
-    controle = controler_participants(parts[parts["identifie_scanr"]], types=types, projets_dir=projets_dir,
-                                      out_csv=str(out / "anr_controle_scanr.csv"), verbose=verbose)
-    rors = sorted(set(liens["ror"]))
-    lien = (tutelles_ror(rors, data_dir) if rattachement_lignee
-            else pd.DataFrame({"ror": rors, "entite_id": rors}))
-    cols = ["projet_id", "participation_id", "coordinateur", "montant"]
-    # Pays : un partenaire sans pays (non identifié) compte pour FR (financeur national)
-    sans_pays = parts["pays_code"].isna()
-    lignes = lignes_entites(parts.assign(pays_code=parts["pays_code"].fillna("FR")), liens, lien, cols,
-                            monde=False)
+    # Établissements : participations de scanR (font foi), règles du tableau de bord « Financements
+    # par AAP » ; Paysage -> ROR, sans lignée OpenAlex
+    f_part = telecharger_participations(projets_dir, verbose=verbose)
+    rows, sup = lire_participations_scanr(f_part, types)
+    corresp = charger_correspondance_paysage(ref_dir)
+    p2r = dict(zip(corresp["referentiel_id"], corresp["ror"]))
+    noms_ref = corresp.dropna(subset=["ror"]).drop_duplicates("ror").set_index("ror")["nom"].to_dict()
+    le = lignes_etablissements(rows, p2r)
+    etab = le["direct"]
+    # établissements à composantes : ceux du fichier des participations (comme le tableau de bord)
+    comp = composantes_ror(ref_dir, composantes=sup)
+    comp_paysage = composantes_ror(ref_dir)
+    ecart_composantes = sorted(set(map(tuple, comp.values)) ^ set(map(tuple, comp_paysage.values)))
+    projets_ids = set(projets["projet_id"])
+    hors_projets = sorted(set(rows["project_id"]) - projets_ids)
 
-    # Effectifs : calcul commun aux programmes (programmes.effectifs_projets), lauréats seulement
-    # (src = "s") tant que les candidatures ANR ne sont pas disponibles
-    eff = effectifs_projets(lignes.rename(columns={"projet_id": "project_id"}).assign(src="s"),
-                            projets.rename(columns={"projet_id": "project_id"}).assign(laureat=True),
-                            ["annee_appel", "discipline_code", "instrument_code", "composante"], pi=True,
-                            coordination=True,
-                            montant=True)
-    eff = eff.rename(columns={"nb_pi_laureats": "nb_participations_laureates"})
-    eff = eff[["entite_type", "entite_id", "annee_appel", "discipline_code", "instrument_code", "composante",
-               *EFFECTIFS]]
+    # Pays : pays de la structure ; un partenaire sans pays (non identifié) compte pour FR
+    # (financeur national, FR compte tous les projets)
+    sans_pays = parts["pays_code"].isna()
+    cols = ["projet_id", "participation_id", "coordinateur", "montant"]
+    pays = (parts.assign(entite_type="pays", entite_id=pays_entite(parts["pays_code"].fillna("FR")))
+            [cols + ["entite_type", "entite_id"]].drop_duplicates(["participation_id", "entite_id"]))
+    # projets dont tous les partenaires sont à l'étranger : comptés pour FR (sans participation)
+    sans_fr = sorted(projets_ids - set(pays.loc[pays["entite_id"] == "FR", "projet_id"]))
+    pays = pd.concat([pays, pd.DataFrame({"projet_id": sans_fr, "participation_id": None, "coordinateur": False,
+                                          "montant": None, "entite_type": "pays", "entite_id": "FR"})],
+                     ignore_index=True)
+    etab = etab[etab["projet_id"].isin(projets_ids)].assign(entite_type="etablissement")
+    lignes = pd.concat([pays, etab[cols + ["entite_type", "entite_id"]]], ignore_index=True)
+    # vue avec composantes : lignes recopiées sous entite_type = etablissement_avec_composantes
+    conso = vue_composantes(lignes, comp)
+
+    # Effectifs : pays, établissements, établissements avec leurs composantes
+    dims = ["annee_appel", "discipline_code", "instrument_code", "composante"]
+    eff = _effectifs(pd.concat([lignes, conso], ignore_index=True), projets, dims)
 
     # Participations et projets (avec couverture du rattachement)
-    parts["rattachee"] = parts["ligne"].isin(set(liens["ligne"]))
     parts = parts.rename(columns={"entities_id": "participant_id", "entities_name": "nom"})
+    parts["siren"] = None   # identifiant des entreprises : à venir
+    parts["rattachee"] = parts["participation_id"].isin(set(etab["participation_id"]))
     projets = projets.merge(parts.groupby("projet_id").agg(
         nb_participations=("participation_id", "nunique"),
         nb_participations_rattachees=("rattachee", "sum"),
@@ -433,19 +471,34 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
               "groupe_instrument", "composante", "comite_code", "budget_total", "budget_finance", "source_montant", "topic_id",
               "topic_score", "aboutness_note", "topic_source", "discipline_code", "domaine_code", "doute",
               "nb_participations", "nb_participations_rattachees", "nb_partenaires_entreprises"]
-    cols_pa = ["projet_id", *[c for c in CHAMPS_PARTENAIRES], "identifie_scanr", "source_montant",
-               "nb_tutelles_rnsr"]
-    tables = {"anr_projets": _tables_projets(projets[cols_p], parts, lignes),
-              "anr_participations": parts[cols_pa], "anr_effectifs": eff}
+    tables = {"anr_projets": _tables_projets(projets[cols_p], parts, lignes, etab), "anr_effectifs": eff}
+    tables["anr_participations"] = tables["anr_projets"][["projet_id", "partenaires"]].explode("partenaires") \
+        .dropna(subset=["partenaires"])
+    tables["anr_participations"] = pd.concat(
+        [tables["anr_participations"][["projet_id"]].reset_index(drop=True),
+         pd.DataFrame(tables["anr_participations"]["partenaires"].tolist())], axis=1) \
+        .merge(parts[["participation_id", "identifie_scanr", "source_montant"]], on="participation_id", how="left")
+    tables["anr_participations"]["siren"] = tables["anr_participations"]["siren"].astype("string")
 
-    # Entités présentes : nom (Paysage, sinon libellé scanR) et pays (participations), règle commune
-    tot = (lignes.groupby(["entite_type", "entite_id"])["projet_id"].nunique()
-           .rename("nb_laureats").reset_index())
-    liens_attrs = liens.merge(parts[["ligne", "projet_id", "nom", "pays_code"]]
-                              .rename(columns={"nom": "entities_name"}), on="ligne")
-    tot = nommer_entites(tot, liens_attrs, lien, ref_dir, pays="source", cle="projet_id")
-    tot["pays_code"] = pays_entite(tot["pays_code"])
-    tables["anr_entites"] = tot[["entite_id", "entite_type", "nom", "pays_code", "nb_laureats"]] \
+    # Entités présentes : nom (Paysage, sinon libellé scanR), pays FR pour les établissements
+    noms_scanr = (rows.assign(ror=rows["participant_id"].map(p2r)).dropna(subset=["ror"])
+                  .groupby("ror")["participant_nom"].agg(lambda s: s.mode().iloc[0] if s.notna().any() else None))
+    paysage_ids = (rows.assign(ror=rows["participant_id"].map(p2r)).dropna(subset=["ror"])
+                   .groupby("ror")["participant_id"].agg(lambda s: sorted(set(s))))
+    # établissements à composantes présents seulement par leurs composantes : ajoutés (0 en propre)
+    tot = (pd.concat([lignes, conso.assign(entite_type="etablissement")])
+           .groupby(["entite_type", "entite_id"])["projet_id"].nunique().rename("n").reset_index())
+    n_direct = lignes.groupby("entite_id")["projet_id"].nunique()
+    n_conso = conso.groupby("entite_id")["projet_id"].nunique()
+    etab_t = tot["entite_type"] == "etablissement"
+    tot["nom"] = [(noms_ref.get(i) or noms_scanr.get(i) or i) if e else PAYS_NOMS.get(i, i)
+                  for i, e in zip(tot["entite_id"], etab_t)]
+    tot["pays_code"] = tot["entite_id"].where(~etab_t, "FR")
+    tot["paysage_ids"] = [paysage_ids.get(i, []) if e else [] for i, e in zip(tot["entite_id"], etab_t)]
+    tot["nb_laureats"] = tot["entite_id"].map(n_direct).fillna(0).astype(int)
+    tot["nb_laureats_avec_composantes"] = tot["entite_id"].map(n_conso).fillna(tot["nb_laureats"]).astype(int)
+    tables["anr_entites"] = tot[["entite_id", "entite_type", "nom", "pays_code", "paysage_ids", "nb_laureats",
+                                 "nb_laureats_avec_composantes"]] \
         .sort_values(["entite_type", "nb_laureats"], ascending=[False, False])
     with duckdb.connect() as con:
         for nom, df in tables.items():
@@ -453,10 +506,18 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
             con.execute(f"COPY t TO '{out / (nom + '.parquet')}' (FORMAT parquet, COMPRESSION zstd)")
             con.unregister("t")
 
-    (non_rattaches(parts[~parts["rattachee"]].rename(columns={"participant_id": "entities_id",
-                                                              "nom": "entities_name"}),
-                   "projet_id", "nb_projets", cle_nom_si_vide=True)
+    sr = le["sans_ror"]
+    (sr.groupby(["participant_id", "participant_typologie_1"])
+     .agg(nom=("participant_nom", "first"), nb_projets=("projet_id", "nunique")).reset_index()
+     .sort_values("nb_projets", ascending=False)
      .to_csv(out / "anr_non_rattaches.csv", sep=";", index=False, encoding="utf-8"))
+    super_organisations = sorted(
+        [{"entite_id": p2r[s], "paysage_id": s, "nom": noms_ref.get(p2r[s]) or noms_scanr.get(p2r[s]),
+          "composantes": [{"paysage_id": c, "entite_id": p2r.get(c),
+                           "nom": noms_ref.get(p2r.get(c)) or noms_scanr.get(p2r.get(c))} for c in enfants],
+          "nb_laureats": int(n_direct.get(p2r[s], 0)), "nb_laureats_avec_composantes": int(n_conso.get(p2r[s], 0))}
+         for s, enfants in sup.items() if s in p2r], key=lambda x: -x["nb_laureats_avec_composantes"])
+    le["controles"]["ecarts_composantes_scanr_paysage"] = [list(x) for x in ecart_composantes]
 
     # Contrôle : FR compte tous les projets
     nb_fr = int(eff.loc[eff["entite_id"] == "FR", "nb_laureats"].sum())
@@ -480,7 +541,9 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
         "composantes": composantes_meta(projets),
         "composante_defaut": ANR_COMPOSANTE_DEFAUT,
         "plan_action_url": ANR_PLAN_ACTION_URL,
-        "parametres": {"rattachement_lignee": bool(rattachement_lignee), "topics": "aboutness",
+        "super_organisations": super_organisations,
+        "parametres": {"etablissements": "participations scanR (tableau de bord Financements par AAP), sans "
+                                         "lignée OpenAlex", "topics": "aboutness",
                        "tous_partenaires": True, "aboutness_complet": aboutness_complet,
                        "instruments_alias": ANR_INSTRUMENTS_ALIAS, "groupes_instruments": ANR_GROUPES_INSTRUMENTS,
                        "annee_aapg": ANR_ANNEE_AAPG, "composantes_instruments": ANR_COMPOSANTES_INSTRUMENTS,
@@ -493,10 +556,13 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
             "nb_projets": int(len(projets)), "nb_participations": int(len(parts)),
             "nb_projets_fr": nb_fr,
             "nb_participations_sans_pays_comptees_fr": int(sans_pays.sum()),
+            "nb_projets_partenaires_etrangers_comptes_fr": len(sans_fr),
             "pct_participations_identifiees": round(100 * parts["participant_id"].notna().mean(), 1),
             "pct_participations_rattachees": round(100 * parts["rattachee"].mean(), 1),
             "pct_projets_avec_etablissement": round(100 * (projets["nb_participations_rattachees"] > 0).mean(), 1),
-            "liens_etablissement": liens["origine"].value_counts().to_dict(),
+            "participations_scanr": {**le["controles"], "source": str(f_part),
+                                     "nb_projets_absents_base_projets": len(hors_projets),
+                                     "exemples_projets_absents": hors_projets[:10]},
             "categories_partenaires": parts["categorie"].value_counts().to_dict(),
             "categories_source": parts["categorie_source"].fillna("aucune").value_counts().to_dict(),
             "partenariat_entreprise": partenariat_entreprise(projets, parts),
@@ -507,7 +573,6 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
             "nb_instruments": len(instruments),
             "topic_source": src,
             "pct_projets_classes": round(100 * projets["discipline_code"].notna().mean(), 1),
-            "coherence_scanr": controle,
             "montants_scanr": controle_montants,
         },
     }
@@ -527,8 +592,10 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
         "(Flash, appels thématiques, Challenges). Les appels de 2005 à 2013, antérieurs à l'appel générique, "
         "sont regroupés à part.",
         "Tous les partenaires d'un projet comptent ; le nombre de projets coordonnés est donné à part.",
-        "Établissements : structure du partenaire (successeur Paysage, ROR) et toutes les tutelles de ses "
-        "laboratoires RNSR, puis leurs tutelles OpenAlex, comme pour les bourses ERC, les prix et les articles.",
+        "Établissements : participations de scanR, comme le tableau de bord « Financements par AAP » : la "
+        "structure du partenaire et ses établissements tutelles, établissements français (universités, écoles, "
+        "organismes de recherche). Deux vues : l'établissement seul, ou avec ses établissements composantes "
+        "(par exemple PSL avec l'ENS, l'EPHE, l'ESPCI...).",
         "France : tous les projets (les partenaires sans pays connu, non identifiés dans scanR, sont comptés "
         "en France).",
         "Panel ERC : topic du titre et du résumé du projet par le classifieur OpenAlex (aboutness), "
@@ -536,13 +603,14 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
         "table que les articles.",
         "Montants : financement ANR des participations rattachées à l'entité ; une participation compte en "
         "entier pour sa structure et pour chacune de ses tutelles (les montants ne s'additionnent pas entre "
-        "établissements).",
+        "établissements). Avec les composantes, les montants de l'établissement et de ses composantes "
+        "s'additionnent, comme dans le tableau de bord.",
         "Entreprises partenaires : structures du secteur privé dans scanR et, pour les LabCom, le partenaire "
         "non coordinateur (l'entreprise du laboratoire commun) ; elles n'ont pas encore d'identifiant SIREN.",
         "Comptage entier : un projet compte pour chaque établissement et chaque pays de ses partenaires.",
     ]
-    meta["sources"] = (f"Source : scanR, base des projets ANR (fichier du {meta['source']['date_fichier']}) ; "
-                       "correspondance Paysage -> ROR ; classifieur de topics OpenAlex.")
+    meta["sources"] = (f"Source : scanR, base des projets ANR (fichier du {meta['source']['date_fichier']}) et "
+                       "participations ; correspondance Paysage -> ROR ; classifieur de topics OpenAlex.")
     (out / "anr_meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     if verbose:
         c = meta["controles"]
@@ -554,7 +622,14 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
               + " ; ".join(f"{g['code']} {g['nb_laureats']:,}" for g in meta["groupes"]))
         print(f"  partenariat entreprise : {c['partenariat_entreprise']}")
         print(f"  années provisoires : {motifs_prov or 'aucune'}")
+        cp = c["participations_scanr"]
+        print(f"  participations scanR : {cp['nb_lignes_etablissements']:,} lignes établissement, "
+              f"{cp['nb_identifiants_sans_ror']} identifiants Paysage sans ROR ({cp['nb_lignes_sans_ror']:,} lignes) ; "
+              f"{len(cp['ror_plusieurs_paysage'])} ROR avec plusieurs Paysage ; "
+              f"{cp['nb_projets_absents_base_projets']} projets absents de la base des projets")
+        print("  super-organisations : " + " ; ".join(
+            f"{x['nom']} {x['nb_laureats']:,} / {x['nb_laureats_avec_composantes']:,}" for x in super_organisations[:8]))
         if nb_fr != c["nb_projets"]:
             print(f"  ATTENTION : FR compte {nb_fr:,} projets sur {c['nb_projets']:,}")
     return {"dossier": str(out), "fichiers": sorted(str(out / f"{n}.parquet") for n in tables),
-            "alerte_scanr": controle["alerte"], "complet": aboutness_complet, **meta["controles"]}
+            "complet": aboutness_complet, **meta["controles"]}

@@ -256,14 +256,15 @@ HORIZON_TOPICS_EXCLURE = ("ERC",)  # thema_code / action_id non classés par abo
 # Candidatures et lauréats ERC par entité (établissement, pays, monde), année d'appel,
 # panel (= discipline_code de la bibliométrie) et type de bourse (STG, COG, ADG, SYG, POC).
 # Lignes ERC des jeux Horizon Europe (thema_code = ERC_THEMA), porteurs seulement
-# (erc_role = ERC_ROLE_PI). Sorties dans <DATA_DIR>/erc/ : la lignée OpenAlex du snapshot
-# sert au rattachement.
+# (erc_role = ERC_ROLE_PI). Sorties dans <DATA_DIR>/erc/. Établissements français : scanR fait
+# foi (structure + tutelles RNSR, vue avec composantes), jamais la lignée OpenAlex.
 ERC_DIR = f"{DATA_DIR}/erc"
 ERC_THEMA = "ERC"
 ERC_ROLE_PI = "PI"
 ERC_TYPES_BOURSE = None            # ex. ("STG", "COG", "ADG", "SYG") ; None = tous
-ERC_RATTACHEMENT_LIGNEE = True     # une candidature compte aussi pour les tutelles de
-                                   # l'établissement d'accueil (lignée OpenAlex, comme les articles)
+ERC_RATTACHEMENT_LIGNEE = True     # établissements ÉTRANGERS seulement : une candidature compte
+                                   # aussi pour leurs tutelles étrangères (lignée OpenAlex) ; jamais
+                                   # pour un établissement français (affiliations.etablissements_ror)
 ERC_PAYS_COMPARAISON = None        # codes ISO à comparer ; None = automatique :
 ERC_PAYS_COMPARAISON_N = 25        # les N pays qui déposent le plus de candidatures
                                    # (tous types de bourse). L'étape 6 calcule aussi les
@@ -284,12 +285,12 @@ ERC_SEUIL_ANNEE_COMPLETE = 0.75
 # --- Prix et distinctions (prix.py) ---------------------------------------------------
 # Lauréats des prix recensés dans Paysage (IUF, médailles du CNRS, prix des académies...),
 # une ligne par lauréat d'un prix une année. Jeu non public : clé ODS_API_KEY.
-# Sorties dans <DATA_DIR>/prix/ : la lignée OpenAlex du snapshot sert au rattachement.
+# Sorties dans <DATA_DIR>/prix/. Établissements français : scanR fait foi (pas de lignée OpenAlex).
 PRIX_ODS = "fr_esr_paysage_laureats_all"
 PRIX_DIR = f"{DATA_DIR}/prix"
 PRIX_COLONNES_EXCLUES = ("prix_detail",)   # textes longs non conservés dans la copie
-PRIX_RATTACHEMENT_LIGNEE = True    # un lauréat compte aussi pour les tutelles OpenAlex de
-                                   # ses établissements (comme les articles et les ERC)
+PRIX_RATTACHEMENT_LIGNEE = True    # établissements ÉTRANGERS seulement : un lauréat compte aussi
+                                   # pour leurs tutelles étrangères (lignée OpenAlex)
 PRIX_ANNEE_MIN = None              # ex. 2000 : années antérieures écartées ; None = toutes
 PRIX_PUBLIER_LAUREATS = True       # collection prix_laureats (liste nominative des lauréats)
 # Groupes de prix proposés par le tableau : un prix appartient au groupe si son identifiant
@@ -345,8 +346,8 @@ VIVIER_MIN_PUBLICATIONS_RECENTES = 1
 VIVIER_MAX_AUTEURS_PAR_ARTICLE = 100   # publications à plus d'auteurs (grandes collaborations) ignorées
                                        # pour tous les calculs du vivier ; None = tous
 # Rattachement : un chercheur compte pour un établissement si au moins cette part de ses
-# articles récents (VIVIER_ANNEES_RECENTES, signatures des pays lus) y est affiliée
-# (lignée comprise : UMR -> université et CNRS). 0.5 = établissement principal.
+# articles récents (VIVIER_ANNEES_RECENTES, signatures des pays lus) y est affiliée (règle
+# scanR, sans lignée OpenAlex : UMR -> ses établissements tutelles). 0.5 = établissement principal.
 VIVIER_PART_MIN_ETABLISSEMENT = 0.5
 VIVIER_PART_MIN_PAYS = 0.5          # idem pour le pays (même règle pour tous les pays, France comprise)
 # Top 10 % : un article compte comme « dans le top 10 % » si sa fraction_top10_cites (étape 4)
@@ -397,6 +398,13 @@ PROJETS_SCANR_URL = "https://scanr-data.s3.gra.io.cloud.ovh.net/production/proje
 # tutelle » seulement). FAIT FOI pour les participants des projets scanR : contrôle de cohérence
 # (controle_scanr.py) des participants calculés ici.
 PARTICIPATIONS_SCANR_URL = "https://scanr-data.s3.gra.io.cloud.ovh.net/production/participations_denormalized.jsonl.gz"
+# Établissements des participations de scanR (participations_scanr.py) : filtre du tableau de bord
+# « Financements par AAP » (dataesr/tableaux, financements-par-aap/utils.ts, getEsQuery), à garder
+# identique pour que les chiffres soient les mêmes
+SCANR_ETABLISSEMENTS_TYPE = "institution"
+SCANR_ETABLISSEMENTS_STATUT = "active"
+SCANR_ETABLISSEMENTS_TYPOLOGIES = ("Ecoles, instituts et assimilés", "Organismes de recherche",
+                                   "Universités et assimilés")
 SCANR_SEUIL_ALERTE = 0.005         # alerte si plus de 0,5 % des participations ont des participants
                                    # différents de scanR
 SCANR_ALERTE_BLOQUANTE = False     # True : l'incohérence arrête le calcul (sinon : alerte + rapport)
@@ -438,11 +446,13 @@ ABOUTNESS_DIR = f"{DATA_ROOT}/aboutness"   # cache des textes déjà classés (j
 
 # --- ANR (anr.py) ---------------------------------------------------------------------------
 # Projets ANR de scanR (lauréats ; candidatures à venir), rattachés aux établissements de TOUS
-# les partenaires (règle commune, affiliations.py ; le coordinateur est gardé mais pas utilisé
-# par défaut), panel ERC par aboutness (titre + résumé) pour tous les projets.
+# les partenaires (participations de scanR ; le coordinateur est gardé mais pas utilisé par
+# défaut), panel ERC par aboutness (titre + résumé) pour tous les projets.
 ANR_DIR = f"{DATA_DIR}/anr"
 ANR_TYPES = ("ANR",)               # types scanR ; "PIA ANR" : investissements d'avenir opérés par l'ANR
-ANR_RATTACHEMENT_LIGNEE = True     # un projet compte aussi pour les tutelles OpenAlex (comme les articles)
+# Établissements : participations de scanR, qui font foi (participations_scanr.py), SANS lignée
+# OpenAlex (réservée à la bibliométrie) ; vue de l'établissement et vue avec ses composantes
+# (super-organisations de scanR), comme le tableau de bord « Financements par AAP ».
 # Instrument d'un projet (instrument_code) : champ « instrument » de scanR quand il est renseigné
 # (appel générique depuis 2014 : PRC, JCJC, PRCE, PRCI, PRME ; code avant « - »), sinon l'appel
 # (action scanR) normalisé par cette table (code -> appels), sinon l'appel tel quel. Un appel
@@ -543,7 +553,7 @@ ANR_COMPOSANTE_INTERNATIONAL_MOTIF = (
     r"EUPAHW|Biodiv|ARIMNet|HDHL|FRAL|CONCERT|BMBF|DFG|JST|NRF|FRQ|TACR|DST\b|ASEAN|PIRE|SPPEXA|"
     r"[Bb]ilat|[Ff]ranco|transnational|^ACT$"
 )
-ANR_COMPOSANTE_DEFAUT = "aapg"
+ANR_COMPOSANTE_DEFAUT = None       # None = tous les projets ANR par défaut (filtre facultatif)
 # Années provisoires (résultats des appels publiés au fil de l'eau) : liste imposée, ou None =
 # règle automatique : parmi les deux dernières années, celles qui ont moins de
 # ANR_SEUIL_ANNEE_COMPLETE fois la médiane des projets des 5 années précédentes

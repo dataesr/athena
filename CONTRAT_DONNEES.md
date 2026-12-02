@@ -16,12 +16,30 @@ MongoDB et dans le code du front.
 | Terme                        | Sens                                                                                                                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `entite_id`                  | ROR court (`02feahw73`), code ISO du pays (`FR`), ou `MONDE`                                                                                                   |
-| `entite_type`                | `monde`, `pays` ou `etablissement`                                                                                                                             |
+| `entite_type`                | `monde`, `pays` ou `etablissement` ; hors bibliométrie, aussi `etablissement_avec_composantes` (voir « Vue avec composantes » ci-dessous)                   |
 | `perimetre`                  | ensemble d'articles de référence (« le monde ») : `toutes_revues_openalex` ou `revues_sjr`                                                                     |
 | `nomenclature_disciplinaire` | nomenclature des disciplines (topic OpenAlex → discipline) : `panel_erc` (panels ERC) aujourd'hui. « erc » seul désigne uniquement les données des bourses ERC |
 | `annee_publication`          | année de parution de l'article                                                                                                                                 |
 | `discipline_code`            | `LS1`…`LS9`, `PE1`…`PE11`, `SH1`…`SH8`                                                                                                                         |
 | `domaine_code`               | `LS`, `PE`, `SH`                                                                                                                                               |
+
+### Établissements hors bibliométrie : scanR fait foi, vue avec composantes
+
+Hors bibliométrie (ANR, ERC, prix, viviers, startups, brevets), un établissement **français** n'hérite
+jamais des résultats d'autres structures par la lignée OpenAlex (`tutelles`, réservées aux
+articles). Il compte selon scanR : la structure elle-même (successeur Paysage) et les tutelles
+(« établissement tutelle ») de ses laboratoires RNSR. Seul un établissement étranger peut
+encore compter pour ses tutelles étrangères (lignée OpenAlex, si `*_RATTACHEMENT_LIGNEE`).
+
+**Vue avec composantes.** Un établissement qui a des établissements composantes (relation
+Paysage « Établissement-composante », super-organisations de scanR : PSL avec l'ENS, l'EPHE,
+l'ESPCI, Dauphine…) a, en plus de ses lignes `etablissement` (l'établissement seul), des lignes
+`entite_type = "etablissement_avec_composantes"` avec le même `entite_id` (son ROR) : ses
+résultats et ceux de ses composantes, comme la case « avec ses établissements composantes »
+du tableau de bord « Financements par AAP ». Ces lignes n'existent que pour les établissements
+à composantes (liste : `entites.composantes_scanr` non vide). Un projet ou un lauréat compte
+une fois ; les montants (ANR) additionnent les lignes, comme le tableau de bord. **Ne jamais
+additionner les deux vues** : filtrer `entite_type` (`etablissement` par défaut).
 
 ## 2. Les collections
 
@@ -55,6 +73,8 @@ financements, innovation) : toujours `entite_id`.
 | `nb_articles`              | entier         | taille : articles du premier périmètre, toute la période (0 pour une entité présente seulement dans les données ERC)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `nb_candidatures_erc`      | entier ou null | candidatures ERC, toutes années (null : aucune)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `nb_laureats_anr`          | entier ou null | projets ANR lauréats, toutes années (`anr_entites` ; null : aucun). Les établissements présents seulement à l'ANR sont ajoutés (`nb_articles = 0`, hors sélecteur) |
+| `nb_laureats_anr_avec_composantes` | entier ou null | idem, avec les établissements composantes (scanR)                                                                       |
+| `composantes_scanr`        | liste          | ROR des établissements composantes (relation Paysage « Établissement-composante », super-organisations de scanR : PSL → ENS, EPHE, ESPCI…) ; `[]` sinon. Les établissements qui en ont ont aussi des lignes `etablissement_avec_composantes` (§1) |
 | `nb_laureats_prix`         | entier ou null | lauréats de prix (`prix_effectifs`, tous prix, toutes années ; null : aucun). Aucune entité n'est ajoutée au registre par les prix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `pays_compare`             | booléen        | pays retenu pour la comparaison internationale **bibliométrique** (`biblio_meta.pays_compares`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `pays_compare_erc`         | booléen        | pays retenu pour la comparaison internationale **ERC** (`erc_meta.pays_compares`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -186,8 +206,10 @@ organisations de scanR). Un ERC hébergé par le CNRS dans une UMR compte donc p
 les universités et écoles tutelles de l'UMR. Chaque structure est remplacée par son successeur
 Paysage (relation « structure-predecesseur », jusqu'à la structure actuelle) avant d'être
 convertie en ROR : les projets s'affichent sur les établissements actuels, jamais sur
-d'anciens noms ou des établissements fusionnés. Le projet compte enfin pour les tutelles
-OpenAlex de ces établissements, comme les articles. Un même projet ne compte qu'une fois par
+d'anciens noms ou des établissements fusionnés. Pas de lignée OpenAlex pour un établissement
+français (scanR fait foi) ; un établissement étranger compte aussi pour ses tutelles
+étrangères (`ERC_RATTACHEMENT_LIGNEE`). Vue avec composantes : lignes
+`etablissement_avec_composantes` (voir §1). Un même projet ne compte qu'une fois par
 entité, quel que soit le nombre de chemins qui y mènent.
 
 Autres règles : une candidature est un projet (`project_id`). Le pays est celui de la structure
@@ -261,7 +283,7 @@ Pas d'entité `MONDE` : l'ANR est un financeur national.
 
 | Champ                          | Type           | Contenu                                                                                                       |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `entite_type`, `entite_id`     |                | `pays` (`FR`, ou pays d'un partenaire étranger) ou `etablissement` (ROR court)                                |
+| `entite_type`, `entite_id`     |                | `pays` (`FR`, ou pays d'un partenaire étranger), `etablissement` ou `etablissement_avec_composantes` (ROR court) |
 | `annee_appel`                  | entier         | année de l'appel à projets (édition ; identique à l'année de l'identifiant `ANR-AA-…`)                        |
 | `discipline_code`              | texte ou null  | panel ERC du projet (topic du titre et du résumé par le classifieur OpenAlex) ; null : non classé             |
 | `instrument_code`              | texte          | instrument (voir ci-dessous et `anr_meta.instruments`)                                                        |
@@ -280,11 +302,13 @@ appels internationaux…). Chaque instrument appartient à un groupe (`anr_meta.
 `LABCOM_CONSOLIDATION`, `PRCE`, `CHIN` chaires industrielles), `international` (`PRCI`),
 `autres`. Le front filtre un groupe en sommant ses instruments.
 
-Composante : **le filtre de l'onglet Financements**, aligné sur la communication de l'ANR.
+Composante : **le filtre facultatif de l'onglet Financements** (tous les projets par défaut), aligné
+sur la communication de l'ANR.
 Le [plan d'action de l'ANR](https://anr.fr/fileadmin/documents/2025/ANR-PA-2026-Plan-Action.pdf)
 (2026, section A.2) répartit ses financements en quatre composantes ; le tableau en ajoute une
 pour les années d'avant l'appel générique (`ANR_COMPOSANTES` dans `config.py`, dans l'ordre
-d'affichage, `composante_defaut = aapg`) :
+d'affichage ; `composante_defaut = null` : le tableau analyse tous les projets par défaut, la
+composante est un filtre facultatif) :
 
 | `composante`        | Libellé                           | Contenu                                                                                                                                       |
 | ------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -306,10 +330,27 @@ instruments classés `specifiques` faute de règle sont listés dans
 Les groupes d'instruments (`groupe_instrument`) restent le regroupement public-privé de
 l'onglet innovation ; ils ne servent pas de filtre à l'onglet Financements.
 
-Établissements : même règle que les ERC et les prix (structure du partenaire, successeur
-Paysage, ROR, toutes les tutelles de ses laboratoires RNSR, puis lignée OpenAlex). **Tous les
-partenaires** comptent ; la coordination est à part. Pays : pays de la structure ; un partenaire
-sans pays (non identifié dans scanR) compte pour `FR`, qui compte donc tous les projets.
+Établissements : **scanR fait foi**, sans lignée OpenAlex (réservée à la bibliométrie). Les
+lignes viennent des participations de scanR (`participations_denormalized`, `participations_scanr.py`)
+avec les règles du tableau de bord « Financements par AAP » de tableaux
+(`financements-par-aap/utils.ts`, `getEsQuery`), pour que les chiffres soient **identiques** :
+structure d'accueil de la participation et ses établissements tutelles (successeur Paysage,
+appliqué par scanR), établissements français actifs de type `institution` et de typologie
+Universités, Écoles ou Organismes de recherche (`SCANR_ETABLISSEMENTS_*`), identifiant Paysage
+converti en ROR (correspondance Paysage). Deux vues au même grain :
+- vue de l'établissement (`nb_laureats`…) : les lignes dont le participant est l'établissement
+  (PSL en propre : 233 projets) ;
+- vue avec composantes (`entite_type = etablissement_avec_composantes`) : les lignes de l'établissement et de ses
+  composantes (`participant_super_organization_children`, case « avec ses établissements
+  composantes » du tableau de bord ; PSL : 2 116 projets). Montants : somme des lignes, comme le
+  tableau de bord (une participation dont une composante et l'établissement sont tutelles compte
+  deux fois).
+
+Les composantes de chaque établissement sont dans `entites.composantes_scanr` et
+`anr_meta.super_organisations`. Un identifiant Paysage sans ROR n'est pas publié
+(`anr/anr_non_rattaches.csv`). **Tous les partenaires** comptent ; la coordination est à part. Pays : pays de la structure ; un partenaire
+sans pays (non identifié dans scanR) compte pour `FR`, ainsi qu'un projet dont tous les
+partenaires sont à l'étranger : `FR` compte tous les projets.
 Comptage entier : un projet compte 1 pour chaque entité ; une année, un panel et un instrument
 par projet, donc les sommes sur ces dimensions sont exactes pour une entité.
 
@@ -337,11 +378,13 @@ LABCOM`) ; le détail des entreprises partenaires est dans `anr_projets.partenai
 
 `partenaires` : `participation_id`, `nom`, `role` (`coordinator` / `participant`),
 `coordinateur`, `participant_id` (RNSR, Paysage ou identifiant scanR ; null si non identifié),
-`type_identifiant`, `categorie` (`entreprise`, `public`, `inconnu`), `categorie_source`
+`categorie` (`entreprise`, `public`, `inconnu`), `categorie_source`
 (`scanr` : catégorie de la structure scanR ; `regle_instrument` : partenaire non coordinateur
 non identifié d'un LabCom, l'entreprise du laboratoire commun), `siren` (**null pour le
 moment** : les entreprises n'ont pas encore d'identifiant ; le champ sera rempli sans changer la
-structure), `ror`, `pays_code`, `montant`, `rattachee` (au moins un établissement).
+structure), `pays_code`, `montant`, `etablissements` (ROR des établissements de la participation
+dans scanR : structure d'accueil et tutelles, vue de l'établissement), `rattachee` (au moins un
+établissement).
 
 ### `anr_meta` — un seul document
 
@@ -357,10 +400,11 @@ structure), `ror`, `pays_code`, `montant`, `rattachee` (au moins un établisseme
 | `groupes`                   | liste `{ code, libelle, instruments, nb_instruments, nb_laureats }` (`instruments` null pour `autres` : voir `instruments[].groupe`)      |
 | `groupe_defaut`             | groupe affiché par défaut (null : tous)                                                                                                  |
 | `composantes`               | liste `{ code, libelle, description, nb_laureats, annee_min, annee_max, instruments: [{ code, nb_laureats }] }`, dans l'ordre d'affichage (voir `anr_effectifs`) |
-| `composante_defaut`         | composante affichée par défaut (`aapg`)                                                                                                  |
+| `composante_defaut`         | composante affichée par défaut (null : tous les projets ANR)                                                                             |
 | `plan_action_url`           | plan d'action de l'ANR qui définit les composantes (lien à citer)                                                                         |
+| `super_organisations`       | liste `{ entite_id, paysage_id, nom, composantes: [{ paysage_id, entite_id, nom }], nb_laureats, nb_laureats_avec_composantes }` : établissements à composantes (scanR), par taille décroissante |
 | `parametres`                | paramètres du calcul (alias, groupes, rattachement)                                                                                      |
-| `controles`                 | `nb_projets`, `nb_projets_fr` (= `nb_projets` attendu), `nb_participations_sans_pays_comptees_fr`, taux d'identification et de rattachement, `liens_etablissement`, `categories_partenaires`, `partenariat_entreprise` (par instrument : projets, projets avec entreprise, entreprises identifiées, avec SIREN), couverture du panel (`pct_projets_classes`, `topic_source`), cohérence avec les participations de scanR, montants |
+| `controles`                 | `nb_projets`, `nb_projets_fr` (= `nb_projets` attendu), `nb_participations_sans_pays_comptees_fr`, `nb_projets_partenaires_etrangers_comptes_fr`, taux d'identification et de rattachement, `participations_scanr` (lignes établissement, identifiants Paysage sans ROR, ROR à plusieurs Paysage, projets absents de la base des projets), `categories_partenaires`, `partenariat_entreprise` (par instrument : projets, projets avec entreprise, entreprises identifiées, avec SIREN), couverture du panel (`pct_projets_classes`, `topic_source`), montants |
 | `methode`, `sources`        | textes à afficher tels quels                                                                                                             |
 
 Règle des années provisoires (`ANR_ANNEES_PROVISOIRES`) : liste imposée si elle est renseignée ;
@@ -387,8 +431,10 @@ surtout pour les années anciennes.
 (`laureat_structures_associees_identifiant`, identifiants Paysage, et leurs ROR), remplacée
 par son successeur Paysage (établissement actuel : « Université de Provence » compte pour
 Aix-Marseille Université), plus toutes les tutelles de ses laboratoires RNSR
-(`laureat_structures_associees_identifiant_rnsr`), puis, si `PRIX_RATTACHEMENT_LIGNEE`, les
-tutelles OpenAlex. Un lauréat de type `Structure` (ex. entreprise du concours i-Nov) compte
+(`laureat_structures_associees_identifiant_rnsr`). Pas de lignée OpenAlex pour un établissement
+français ; un établissement étranger compte aussi pour ses tutelles étrangères si
+`PRIX_RATTACHEMENT_LIGNEE`. Vue avec composantes : lignes `etablissement_avec_composantes`
+(voir §1), aussi dans `prix_effectifs_disciplines`. Un lauréat de type `Structure` (ex. entreprise du concours i-Nov) compte
 pour la structure elle-même. Les laboratoires qui ont un ROR dans Paysage sont aussi des
 entités (comme en bibliométrie) : pour comparer des établissements, ne garder que les
 entités du sélecteur (`entites.selecteur`).
@@ -440,7 +486,8 @@ ne prouve pas l'absence d'accompagnement, dont la date n'est pas connue.
 
 France compte tous les SIREN valides, même sans structure liée ; les nombres
 par établissement ne sont pas additifs, car une startup peut être liée à
-plusieurs ROR, notamment ses tutelles OpenAlex. Un SIRET sans ROR selon la
+plusieurs ROR (structure et tutelles scanR ; pas de lignée OpenAlex). Vue avec composantes :
+lignes `etablissement_avec_composantes` (voir §1). Un SIRET sans ROR selon la
 règle commune n'est pas attribué à un établissement. La couverture du recensement est incomplète :
 un zéro observé n'est pas une preuve d'absence de création.
 
@@ -453,11 +500,8 @@ lorsque le pays n'est pas connu par les données bibliométriques ou ERC.
 
 `startups_meta` est un document. Il décrit `annees`, `annees_provisoires`,
 `methode`, la source ODS (jeu, licence, date d'extraction, date d'observation,
-empreinte), la disponibilité de la lignée OpenAlex et les contrôles de qualité,
-dont les SIRET rattachés, non résolus et étendus aux tutelles OpenAlex. Le
-champ `bpi` contient les informations et contrôles BPI.
-Si les fichiers de lignée manquent, seules les affiliations directes et les
-éventuelles tutelles scanR sont prises en compte. `startups_brut.parquet`,
+empreinte) et les contrôles de qualité, dont les SIRET rattachés et non résolus. Le
+champ `bpi` contient les informations et contrôles BPI. `startups_brut.parquet`,
 `startups_non_rattaches.parquet` et les autres sorties de contrôle restent dans
 le dossier Athena et ne sont pas publiés.
 `startups_entites.parquet` est une entrée interne du registre commun.
@@ -502,6 +546,11 @@ complètes, `publish()` ajoute les collections ci-dessous à `manifest.json` et
 charger selon la convention de versionnement habituelle. Les documents
 individuels de brevets, déposants et publications ne sont pas publiés. Les
 collections de brevets n'apparaissent pas si le calcul n'a pas été effectué.
+
+Établissements des déposants : règle commune (scanR), sans lignée OpenAlex pour un
+établissement français ; vue avec composantes : lignes `etablissement_avec_composantes`
+(voir §1). Un dossier `rattachement` calculé avec une règle antérieure est refusé
+(`REGLE_RATTACHEMENT`) : le supprimer et relancer `compute_brevets()`.
 
 #### `brevets_science` — RSI et indicateurs de liaison science–brevet
 
@@ -669,7 +718,7 @@ publications à plus de `VIVIER_MAX_AUTEURS_PAR_ARTICLE` (100) auteurs sont igno
 
 | Champ                               | Type    | Contenu                                                                                              |
 | ----------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `entite_type`, `entite_id`          |         | `pays` (code ISO2, outre-mer sous `FR`) ou `etablissement` (ROR court, établissements français)      |
+| `entite_type`, `entite_id`          |         | `pays` (code ISO2, outre-mer sous `FR`), `etablissement` ou `etablissement_avec_composantes` (ROR court, établissements français) |
 | `discipline_code`                   | texte   | panel ERC, mêmes codes que `biblio_disciplines`                                                      |
 | `nb_chercheurs`                     | entier  | chercheurs actifs dont c'est la discipline **principale**                                            |
 | `nb_chercheurs_fractionnaire`       | décimal | somme des parts de la discipline dans les articles de chaque chercheur                               |
@@ -684,9 +733,13 @@ Activité et parts se calculent sur toutes ses signatures lues, tous pays confon
 
 Établissement : un chercheur compte pour un établissement si au moins
 `VIVIER_PART_MIN_ETABLISSEMENT` (50 %) de ses publications des années récentes y sont affiliés,
-structure ou l'une de ses tutelles (lignée OpenAlex corrigée, comme les articles) : un chercheur
-d'UMR compte pour l'UMR, ses universités et le CNRS ; une mobilité récente le rattache au nouvel
-établissement. Seuls les établissements de `entites` (étape 6) sont retenus. Comptage entier :
+l'institution OpenAlex elle-même ou, quand scanR connaît une structure qui porte son ROR
+(laboratoire RNSR…), l'un des établissements tutelles de cette structure (règle scanR, **sans
+lignée OpenAlex**, comme les candidatures et lauréats ERC, ANR et prix : numérateurs et
+dénominateurs ont le même rattachement) : un chercheur d'UMR compte pour l'UMR et ses
+établissements tutelles ; une mobilité récente le rattache au nouvel établissement. Vue avec
+composantes (`entite_type = etablissement_avec_composantes`, §1) : même seuil sur les
+publications affiliées à l'établissement ou à l'une de ses composantes. Seuls les établissements de `entites` (étape 6) sont retenus. Comptage entier :
 les établissements ne s'additionnent pas.
 
 Chercheur « top 10 % » : au moins `VIVIER_MIN_TOP10` (1) article de la période dont la
@@ -710,6 +763,7 @@ Liste nominative (données ouvertes OpenAlex) des chercheurs actifs rattachés �
 | `nom`, `orcid`                                             | nom affiché par OpenAlex (le plus récent), ORCID (null si aucun)                                                                                                                                                               |
 | `pays`                                                     | pays de rattachement, part décroissante (ex. `["FR", "DE"]` pour un chercheur partagé) ; contient `FR` dès que `entites` n'est pas vide (avec les seuils par défaut, `VIVIER_PART_MIN_PAYS` ≤ `VIVIER_PART_MIN_ETABLISSEMENT`) |
 | `entites`                                                  | liste des `entite_id` (établissements) de rattachement, part décroissante ; filtre `{ entites: "<ROR>" }` ; vide si aucun établissement n'atteint le seuil (le chercheur compte alors pour `FR` seulement)                     |
+| `entites_avec_composantes`                                 | établissements à composantes de rattachement, vue avec composantes (§1) ; filtre `{ entites_avec_composantes: "<ROR>" }`                                                                                                     |
 | `discipline_code`, `domaine_code`                          | panel principal et son domaine                                                                                                                                                                                                 |
 | `disciplines`                                              | liste `{ discipline_code, poids }` (somme 1)                                                                                                                                                                                   |
 | `nb_publications`, `nb_publications_recentes`              | publications de la période, des années récentes (articles + livres et chapitres SHS)                                                                                                                                           |
@@ -845,7 +899,9 @@ rapportées aux chercheurs actifs de ce pays.
 
 ANR : même composante (filtre sur `composante`), mêmes années d'appel et mêmes panels au
 numérateur et au dénominateur, effectifs sommés avant de diviser. Un projet comptant pour
-plusieurs établissements, les parts des établissements ne s'additionnent pas à 100 %. Pas de
+plusieurs établissements, les parts des établissements ne s'additionnent pas à 100 %. Même vue
+au numérateur et au dénominateur (établissement seul, ou avec composantes : champs
+`entite_type = etablissement_avec_composantes`). Pas de
 taux de succès tant que `anr_meta.candidatures_disponibles` est `false`.
 
 Prix : mêmes prix (un groupe = la liste `prix_meta.groupes[].prix`) et mêmes années au
@@ -931,7 +987,7 @@ db.prix_effectifs_<version>.aggregate([
 | 6                     | `indicators.compute_indicators()`                                                                                                    | `indicateurs/panel_erc_effectifs.parquet`, `panel_erc_entites.parquet`                                                                                                                   |
 | 6b                    | `copublications.compute_copublications()`                                                                                            | `indicateurs/panel_erc_copublications.parquet`                                                                                                                                           |
 | ERC                   | `erc.compute_erc()`                                                                                                                  | `erc/erc_effectifs.parquet`, `erc_entites.parquet`, `erc_meta.json`, `erc_non_rattaches.csv`                                                                                             |
-| ANR                   | `anr.compute_anr()` (étape facultative ; relancer jusqu'à `complet` pour l'aboutness)                                               | `anr/anr_effectifs.parquet`, `anr_projets.parquet`, `anr_participations.parquet` (interne), `anr_entites.parquet`, `anr_meta.json`, `anr_non_rattaches.csv`, `anr_controle_scanr.csv` |
+| ANR                   | `anr.compute_anr()` (étape facultative ; relancer jusqu'à `complet` pour l'aboutness)                                               | `anr/anr_effectifs.parquet`, `anr_projets.parquet`, `anr_participations.parquet` (interne), `anr_entites.parquet`, `anr_meta.json`, `anr_non_rattaches.csv` (lit aussi `participations_denormalized` de scanR) |
 | Prix                  | `prix.compute_prix()`                                                                                                                | `prix/prix_effectifs.parquet`, `prix_catalogue.parquet`, `prix_laureats.parquet`, `prix_entites.parquet`, `prix_meta.json`, `prix_non_rattaches.csv`, `prix_personnes.parquet` (interne) |
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |

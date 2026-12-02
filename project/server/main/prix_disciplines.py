@@ -211,13 +211,19 @@ def compute_prix_disciplines(prix_dir: str = PRIX_DIR, data_dir: str = DATA_DIR,
     # Effectifs par discipline, au grain de prix_effectifs (+ discipline_code) : on reprend
     # les mêmes lauréats par entité (prix_personnes.entites + FR)
     con.register("poids_df", poids)
+    # vue avec composantes (prix.py : prix_personnes.entites_avec_composantes)
+    cols_pers = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{f_pers}')").fetchall()}
+    comp_sql = (f"""
+            UNION ALL
+            SELECT laureat_id, annee, prix_id, 'etablissement_avec_composantes', unnest(entites_avec_composantes)
+            FROM read_parquet('{f_pers}')""" if "entites_avec_composantes" in cols_pers else "")
     eff = con.execute(f"""
         WITH lp AS (
             SELECT laureat_id, annee, prix_id, 'pays' AS entite_type, 'FR' AS entite_id
             FROM read_parquet('{f_pers}')
             UNION ALL
             SELECT laureat_id, annee, prix_id, 'etablissement', unnest(entites)
-            FROM read_parquet('{f_pers}')
+            FROM read_parquet('{f_pers}'){comp_sql}
         ), princ AS (
             SELECT laureat_id, discipline_code FROM ld WHERE discipline_code IS NOT NULL
         )

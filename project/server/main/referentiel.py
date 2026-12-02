@@ -46,9 +46,16 @@ Sortie
     successeur_id (successeur direct : relation « structure-predecesseur » de Paysage,
     même règle que scanR). successeur_final() remonte la chaîne jusqu'à la structure
     actuelle (ex. une université fusionnée -> la nouvelle université).
+  <DATA_ROOT>/referentiel/paysage_composantes.parquet (source Paysage) : paysage_id,
+    composante_id : établissements composantes (relation « Établissement-composante » de
+    Paysage, celle des super-organisations de scanR : PSL -> ENS, EPHE, ESPCI...). Sert à la vue
+    « avec composantes » des onglets hors bibliométrie (affiliations.composantes_ror).
   <DATA_ROOT>/referentiel/rnsr_tutelles.parquet (scanR, build_tutelles_rnsr) : rnsr,
     tutelle_id (identifiant Paysage), tutelle_nom : tutelles (« établissement
     tutelle ») de chaque structure de recherche du RNSR, comme scanR.
+  <DATA_ROOT>/referentiel/scanr_ror.parquet (scanR, build_tutelles_rnsr) : ror, scanr_id :
+    structures de scanR (laboratoires RNSR compris) qui portent ce ROR. Sert à rattacher une
+    institution OpenAlex (ROR) à ses tutelles scanR (viviers : affiliations.etablissements_institutions).
 
 Exemple :
     from project.server.main.referentiel import build_referentiel
@@ -88,6 +95,14 @@ def siret_paysage_path(ref_dir: str = REFERENTIEL_DIR) -> Path:
 
 def successeurs_paysage_path(ref_dir: str = REFERENTIEL_DIR) -> Path:
     return Path(ref_dir) / "paysage_successeurs.parquet"
+
+
+def composantes_paysage_path(ref_dir: str = REFERENTIEL_DIR) -> Path:
+    return Path(ref_dir) / "paysage_composantes.parquet"
+
+
+def ror_scanr_path(ref_dir: str = REFERENTIEL_DIR) -> Path:
+    return Path(ref_dir) / "scanr_ror.parquet"
 
 
 def tutelles_rnsr_path(ref_dir: str = REFERENTIEL_DIR) -> Path:
@@ -176,6 +191,18 @@ def _successeurs_paysage(e: dict) -> list:
             and r.get("resourceId") and r["resourceId"] != e.get("id")]
 
 
+def _composantes_paysage(e: dict) -> list:
+    """[(paysage_id, composante_id)] : relation « Établissement-composante » dont e est
+    l'établissement (resourceId), même règle que scanR (scanr-backend, paysage.get_super_orga)."""
+    out = []
+    for r in e.get("relations") or []:
+        rt = r.get("relationType")
+        if (isinstance(rt, dict) and rt.get("name") == "Établissement-composante"
+                and r.get("resourceId") == e.get("id") and r.get("relatedObjectId")):
+            out.append((e["id"], r["relatedObjectId"]))
+    return out
+
+
 def _ecrire(df: pd.DataFrame, out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect() as con:
@@ -184,7 +211,8 @@ def _ecrire(df: pd.DataFrame, out: Path) -> Path:
     return out
 
 
-def _ecrire_correspondance(lignes: list, ref_dir: str, successeurs: list = None, sirets: list = None) -> Path:
+def _ecrire_correspondance(lignes: list, ref_dir: str, successeurs: list = None, sirets: list = None,
+                           composantes: list = None) -> Path:
     df = pd.DataFrame(lignes, columns=["referentiel_id", "ror", "nom", "pays_iso3"]).drop_duplicates(
         "referentiel_id")
     out = _ecrire(df, correspondance_paysage_path(ref_dir))
@@ -194,6 +222,9 @@ def _ecrire_correspondance(lignes: list, ref_dir: str, successeurs: list = None,
     if sirets is not None:
         _ecrire(pd.DataFrame(sirets, columns=["type", "valeur", "paysage_id", "tete"]).drop_duplicates(),
                 siret_paysage_path(ref_dir))
+    if composantes is not None:
+        _ecrire(pd.DataFrame(composantes, columns=["paysage_id", "composante_id"]).drop_duplicates(),
+                composantes_paysage_path(ref_dir))
     return out
 
 
@@ -202,14 +233,15 @@ def build_correspondance_paysage(url: str = PAYSAGE_DUMP_URL, ref_dir: str = REF
     """Écrit seulement <ref_dir>/paysage_ror.parquet (identifiant Paysage -> ROR) et
     paysage_successeurs.parquet. Inutile si build_referentiel() a été lancé avec la
     source Paysage, qui les écrit aussi."""
-    lignes, successeurs, sirets = [], [], []
+    lignes, successeurs, sirets, composantes = [], [], [], []
     for e in _lignes_jsonl_gz(url, ref_dir):
         c = _correspondance_paysage(e)
         if c:
             lignes.append(c)
         successeurs += _successeurs_paysage(e)
         sirets += _siret_paysage(e)
-    out = _ecrire_correspondance(lignes, ref_dir, successeurs, sirets)
+        composantes += _composantes_paysage(e)
+    out = _ecrire_correspondance(lignes, ref_dir, successeurs, sirets, composantes)
     if verbose:
         print(f"Paysage -> ROR : {len(lignes):,} structures avec un ROR, {len(successeurs):,} "
               f"successeurs -> {out}")
@@ -251,6 +283,17 @@ def charger_siret_paysage(ref_dir: str = REFERENTIEL_DIR, construire: bool = Tru
     return duckdb.sql(f"SELECT * FROM read_parquet('{p}')").df()
 
 
+def charger_composantes_paysage(ref_dir: str = REFERENTIEL_DIR, construire: bool = True) -> pd.DataFrame:
+    """(paysage_id, composante_id) : établissements composantes (Paysage) ; reconstruit la
+    correspondance Paysage si la table manque (construire=True), sinon table vide."""
+    p = composantes_paysage_path(ref_dir)
+    if not p.exists():
+        if not construire:
+            return pd.DataFrame(columns=["paysage_id", "composante_id"])
+        build_correspondance_paysage(ref_dir=ref_dir)
+    return duckdb.sql(f"SELECT * FROM read_parquet('{p}')").df()
+
+
 def successeur_final(paysage_id, successeurs: dict):
     """Structure actuelle : suit les successeurs jusqu'au dernier (cycles ignorés),
     comme scanR (paysage.get_successeur)."""
@@ -268,8 +311,11 @@ def build_tutelles_rnsr(url: str = SCANR_ORGANIZATIONS_URL, ref_dir: str = REFER
     tutelle » (identifiant Paysage), comme scanR (projects.get_participations_simple). La colonne
     rnsr contient l'identifiant scanR de la structure (RNSR d'un laboratoire, ou Paysage : une
     délégation régionale a le CNRS pour tutelle) et ses RNSR, tels quels et en majuscules."""
-    lignes = []
+    lignes, rors = [], []
     for e in _lignes_jsonl_gz(url, ref_dir):
+        if _texte(e.get("id")):
+            rors += [(_texte(k.get("id")).strip().rstrip("/").split("/")[-1].lower(), _texte(e.get("id")))
+                     for k in e.get("externalIds") or [] if k.get("type") == "ror" and _texte(k.get("id"))]
         rnsrs = {_texte(k.get("id")) for k in e.get("externalIds") or [] if k.get("type") == "rnsr"}
         rnsrs |= {_texte(e.get("id"))}
         rnsrs = {r for r in rnsrs if r}
@@ -285,13 +331,26 @@ def build_tutelles_rnsr(url: str = SCANR_ORGANIZATIONS_URL, ref_dir: str = REFER
     df = pd.DataFrame(lignes, columns=["rnsr", "tutelle_id", "tutelle_nom"]).drop_duplicates(
         ["rnsr", "tutelle_id"])
     out = _ecrire(df, tutelles_rnsr_path(ref_dir))
+    _ecrire(pd.DataFrame(rors, columns=["ror", "scanr_id"]).drop_duplicates(), ror_scanr_path(ref_dir))
     if verbose:
-        print(f"RNSR -> tutelles : {df['rnsr'].nunique():,} structures, {len(df):,} liens -> {out}")
+        print(f"RNSR -> tutelles : {df['rnsr'].nunique():,} structures, {len(df):,} liens -> {out} ; "
+              f"ROR -> structures scanR : {len(set(r for r, _ in rors)):,} ROR")
     return str(out)
 
 
 # Table construite avant cette date : toutes les structures n'y étaient pas (RNSR seulement) -> reconstruite
 _VERSION_TUTELLES = dt.datetime(2026, 11, 17).timestamp()
+
+
+def charger_ror_scanr(ref_dir: str = REFERENTIEL_DIR, construire: bool = True) -> pd.DataFrame:
+    """(ror, scanr_id) : structures de scanR qui portent chaque ROR ; reconstruit
+    rnsr_tutelles et scanr_ror si la table manque (construire=True), sinon table vide."""
+    p = ror_scanr_path(ref_dir)
+    if not p.exists():
+        if not construire:
+            return pd.DataFrame(columns=["ror", "scanr_id"])
+        build_tutelles_rnsr(ref_dir=ref_dir)
+    return duckdb.sql(f"SELECT * FROM read_parquet('{p}')").df()
 
 
 def charger_tutelles_rnsr(ref_dir: str = REFERENTIEL_DIR, construire: bool = True) -> pd.DataFrame:
@@ -362,7 +421,7 @@ def build_referentiel(source: str = REFERENTIEL_SOURCE, url: str = None,
     url = url or (PAYSAGE_DUMP_URL if source == "paysage" else SCANR_ORGANIZATIONS_URL)
     lire = _ligne_paysage if source == "paysage" else _ligne_scanr
     cats = set(categories or [])
-    lignes, corresp, successeurs, sirets, total = [], [], [], [], 0
+    lignes, corresp, successeurs, sirets, composantes, total = [], [], [], [], [], 0
     for e in _lignes_jsonl_gz(url, ref_dir):
         total += 1
         ligne = lire(e, cats)
@@ -374,8 +433,9 @@ def build_referentiel(source: str = REFERENTIEL_SOURCE, url: str = None,
                 corresp.append(c)
             successeurs += _successeurs_paysage(e)
             sirets += _siret_paysage(e)
+            composantes += _composantes_paysage(e)
     if source == "paysage":
-        _ecrire_correspondance(corresp, ref_dir, successeurs, sirets)
+        _ecrire_correspondance(corresp, ref_dir, successeurs, sirets, composantes)
     df = pd.DataFrame(lignes, columns=COLONNES)
     # Un même ROR sur plusieurs structures (ancienne et nouvelle, par exemple) :
     # on garde en priorité celle du périmètre, puis une structure active.

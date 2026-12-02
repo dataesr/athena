@@ -11,7 +11,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from .affiliations import rattacher_structures, tutelles_ror
+from .affiliations import ENTITE_AVEC_COMPOSANTES, composantes_ror, etablissements_ror, rattacher_structures
 from .config import (
     DATA_DIR,
     ODS_BASE_URL,
@@ -230,9 +230,9 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
                row["is_deeptech"], row["statut_bpi"])
         comptes[cle] += 1
         comptes_incubateur[cle] += int(row["incubateur_public"])
-    for ror, siren, annee in paires:
+    for entite_type, ror, siren, annee in paires:
         row = par_esr[siren]
-        cle = ("etablissement", ror, annee, row["secteur"], row["secteur_deeptech"],
+        cle = (entite_type, ror, annee, row["secteur"], row["secteur_deeptech"],
                row["is_deeptech"], row["statut_bpi"])
         comptes[cle] += 1
         comptes_incubateur[cle] += int(row["incubateur_public"])
@@ -359,7 +359,8 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
         structures = pd.DataFrame({"entities_id": sirets, "rnsr": None})
         structures, liens = rattacher_structures(structures, ref_dir)
         if not liens.empty:
-            lien = tutelles_ror(liens["ror"], data_dir)
+            # établissements français : pas de lignée OpenAlex (scanR fait foi, affiliations.py)
+            lien = etablissements_ror(liens["ror"], data_dir, ref_dir)
             rattachements = liens.merge(structures[["ligne", "entities_id"]], on="ligne").merge(lien, on="ror")
             par_siret = rattachements.groupby("entities_id")["entite_id"].agg(set).to_dict()
             sirets_avec_tutelles = set(
@@ -383,7 +384,14 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
                     "siren": row["siren"], "annee": row["annee"], "siret": siret,
                     "motif": "absent",
                 })
-        paires.update((ror, row["siren"], row["annee"]) for ror in rors_startup)
+        paires.update(("etablissement", ror, row["siren"], row["annee"]) for ror in rors_startup)
+
+    # vue avec composantes (super-organisations de scanR : PSL et ENS, EPHE...) : une startup liée
+    # à l'établissement ou à l'une de ses composantes compte une fois pour l'établissement
+    comp = composantes_ror(ref_dir)
+    sup_de = comp.groupby("ror")["entite_id"].agg(set).to_dict()
+    paires |= {(ENTITE_AVEC_COMPOSANTES, sup, siren, annee)
+               for t, ror, siren, annee in list(paires) for sup in sup_de.get(ror, ())}
 
     annees = sorted({row["annee"] for row in enregistrements})
     if not annees:
@@ -394,18 +402,16 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
         annee: sum(row["annee"] == annee for row in enregistrements)
         for annee in annees_completes
     }
-    rors = sorted({ror for ror, _, _ in paires})
-    compte_etablissements = {
-        (ror, annee): sum(pair_ror == ror and pair_annee == annee for pair_ror, _, pair_annee in paires)
-        for ror in rors for annee in annees_completes
-    }
+    entites_paires = sorted({(t, ror) for t, ror, _, _ in paires})
+    rors = sorted({ror for _, ror in entites_paires})
+    compte_paires = Counter((t, ror, annee) for t, ror, _, annee in paires)
 
     lignes_effectifs = []
     for entite_type, entite_id, compte in [
         ("pays", "FR", compte_france),
         *[
-            ("etablissement", ror, {annee: compte_etablissements[(ror, annee)] for annee in annees_completes})
-            for ror in rors
+            (t, ror, {annee: compte_paires[(t, ror, annee)] for annee in annees_completes})
+            for t, ror in entites_paires
         ],
     ]:
         for annee in annees_completes:
@@ -451,8 +457,9 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
             "Nombre de SIREN distincts par année de création, à partir de 2012.",
             "France : chaque SIREN valide compte une fois, y compris sans structure liée exploitable.",
             "Établissement : règle commune d'affiliation, SIRET Paysage puis SIREN si nécessaire, avec successeurs Paysage.",
-            ("Les tutelles de la lignée OpenAlex sont ajoutées." if lignee_disponible
-             else "Lignée OpenAlex absente : les tutelles OpenAlex ne sont pas ajoutées."),
+            "Pas de lignée OpenAlex pour les établissements français (scanR fait foi) ; vue avec composantes : "
+            "un établissement et ses établissements composantes (super-organisations de scanR, par exemple PSL "
+            "avec l'ENS, l'EPHE, l'ESPCI...), entite_type etablissement_avec_composantes.",
             "Les SIRET sans ROR résolu par la règle commune ne sont pas attribués à un établissement.",
             "Une startup liée à plusieurs ROR peut compter une fois dans chacun ; les comptes par établissement ne s'additionnent pas.",
             "Le recensement est incomplet et rétrospectif ; une absence de startup recensée ne prouve pas l'absence de création.",
@@ -468,7 +475,8 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
             "empreinte_sha256": _source_hash(frame),
         },
         "rattachement": {
-            "source": "règle commune d'affiliation : Paysage, tutelles scanR et lignée OpenAlex",
+            "source": "règle commune d'affiliation : Paysage et tutelles scanR (sans lignée OpenAlex), "
+                      "établissements composantes (Paysage)",
             "date_extraction": date_extraction,
             "referentiel_noms": REFERENTIEL_SOURCE,
             "lignee_openalex_disponible": lignee_disponible,

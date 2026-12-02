@@ -23,7 +23,11 @@ Règles
   (Paysage, et ROR des structures), remplacée par son successeur Paysage (établissement
   actuel), et toutes les tutelles de ses laboratoires RNSR
   (laureat_structures_associees_identifiant_rnsr) ; pour un lauréat Structure, la structure
-  elle-même. Si PRIX_RATTACHEMENT_LIGNEE, aussi les tutelles OpenAlex de ces établissements.
+  elle-même. Pas de lignée OpenAlex pour les établissements français (scanR fait foi, la
+  lignée est réservée à la bibliométrie) ; si PRIX_RATTACHEMENT_LIGNEE, un établissement
+  étranger compte aussi pour ses tutelles OpenAlex étrangères (affiliations.etablissements_ror).
+  Vue avec composantes (entite_type = etablissement_avec_composantes) : un établissement et ses
+  établissements composantes (super-organisations de scanR : PSL et ENS, EPHE...).
   Les structures sans établissement sont listées dans prix_non_rattaches.csv.
   Comptage entier : un lauréat compte 1 pour chacun de ses établissements, une seule fois
   quel que soit le nombre de chemins ; FR compte chaque lauréat une fois (tous les lauréats
@@ -65,7 +69,8 @@ import pandas as pd
 
 from .config import (DATA_DIR, PRIX_ANNEE_MIN, PRIX_COLONNES_EXCLUES, PRIX_DIR, PRIX_GROUPES,
                      PRIX_ODS, PRIX_PUBLIER_LAUREATS, PRIX_RATTACHEMENT_LIGNEE, REFERENTIEL_DIR)
-from .affiliations import rattacher_structures, tutelles_ror
+from .affiliations import (ENTITE_AVEC_COMPOSANTES, composantes_ror, etablissements_ror,
+                           rattacher_structures, vue_composantes)
 from .common import plus_frequent, texte
 from .programmes import nommer_entites, non_rattaches as non_rattaches_programme
 from .utils_ods import get_ods_data
@@ -223,8 +228,10 @@ def _methode(meta: dict) -> list:
         "Établissement : chaque structure d'affiliation du lauréat, remplacée par l'établissement "
         "actuel si elle a fusionné (successeurs Paysage), et toutes les tutelles de ses laboratoires "
         "(RNSR, comme scanR)"
-        + (", puis les tutelles de ces établissements (lignée OpenAlex)" if meta["parametres"]["rattachement_lignee"]
-           else "") + ".",
+        + ". La vue « avec composantes » réunit un établissement et ses établissements composantes "
+        "(par exemple PSL avec l'ENS, l'EPHE, l'ESPCI...), comme dans scanR"
+        + (" ; un établissement étranger compte aussi pour ses tutelles (lignée OpenAlex)"
+           if meta["parametres"]["rattachement_lignee"] else "") + ".",
         "Comptage entier : un lauréat compte pour chacun de ses établissements, une seule fois ; "
         "la France compte chaque lauréat une fois. On compte des attributions : une personne "
         "distinguée deux fois (membre junior puis senior de l'IUF) compte deux fois.",
@@ -254,14 +261,16 @@ def compute_prix(prix_dir: str = PRIX_DIR, data_dir: str = DATA_DIR, ref_dir: st
     s, liens = rattacher_structures(s, ref_dir)
     liens = liens.merge(s[["ligne", "laureat_id", "entities_id", "entities_name"]], on="ligne")
     rors = sorted(set(liens["ror"]))
-    lien = (tutelles_ror(rors, data_dir) if rattachement_lignee
-            else pd.DataFrame({"ror": rors, "entite_id": rors}))
+    lien = etablissements_ror(rors, data_dir, ref_dir, lignee_etranger=rattachement_lignee)
     etabs = liens[["laureat_id", "ror"]].merge(lien, on="ror")[["laureat_id", "entite_id"]].drop_duplicates()
+    # vue avec composantes (super-organisations de scanR)
+    etabs_comp = vue_composantes(etabs.assign(entite_type="etablissement"), composantes_ror(ref_dir))
 
     # Effectifs : FR (tous les lauréats) + établissements
     attrs = l[["laureat_id", "annee", "prix_id", "genre"]]
     long = pd.concat([attrs.assign(entite_type="pays", entite_id=ENTITE_NATIONALE),
-                      etabs.merge(attrs, on="laureat_id").assign(entite_type="etablissement")],
+                      etabs.merge(attrs, on="laureat_id").assign(entite_type="etablissement"),
+                      etabs_comp.merge(attrs, on="laureat_id")],
                      ignore_index=True)
     con = duckdb.connect()
     con.register("long", long)
@@ -312,12 +321,16 @@ def compute_prix(prix_dir: str = PRIX_DIR, data_dir: str = DATA_DIR, ref_dir: st
     # Personnes et établissements, toujours écrit (usage interne : prix_disciplines.py)
     pers = l[["laureat_id", "prix_id", "annee", "laureat_type", "prenom", "nom", "orcid"]].copy()
     pers["entites"] = pers["laureat_id"].map(ent_l).map(lambda v: v if isinstance(v, list) else [])
+    # établissements à composantes pour lesquels le lauréat compte (vue avec composantes)
+    ent_c = etabs_comp.groupby("laureat_id")["entite_id"].agg(lambda v: sorted(set(v)))
+    pers["entites_avec_composantes"] = pers["laureat_id"].map(ent_c).map(lambda v: v if isinstance(v, list) else [])
     con.register("pers", pers)
     con.execute(f"COPY pers TO '{out / 'prix_personnes.parquet'}' (FORMAT parquet)")
 
     # Entités : nom et pays (référentiel Paysage, sinon libellé de la structure)
     # nom (Paysage, sinon libellé de la source) et pays (Paysage) : règle commune
-    tot = (eff.groupby(["entite_type", "entite_id"])["nb_laureats"].sum().reset_index())
+    tot = (eff[eff["entite_type"] != ENTITE_AVEC_COMPOSANTES]
+           .groupby(["entite_type", "entite_id"])["nb_laureats"].sum().reset_index())
     tot = nommer_entites(tot, liens, lien, ref_dir, pays="referentiel")
     tot = tot[["entite_id", "entite_type", "nom", "pays_code", "nb_laureats"]]
     etab = tot["entite_type"] == "etablissement"
@@ -374,7 +387,8 @@ def compute_prix(prix_dir: str = PRIX_DIR, data_dir: str = DATA_DIR, ref_dir: st
     meta["methode"] = _methode(meta)
     meta["sources"] = (f"Source : open data ESR, jeu {PRIX_ODS} (lauréats des prix recensés dans Paysage), "
                        f"extrait le {meta['source']['date_extraction']} ; rattachement : Paysage, RNSR "
-                       f"(scanR)" + (", lignée OpenAlex" if rattachement_lignee else "") + ".")
+                       f"(scanR), établissements composantes (Paysage)"
+                       + (", lignée OpenAlex des établissements étrangers" if rattachement_lignee else "") + ".")
     (out / "prix_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
     if verbose:

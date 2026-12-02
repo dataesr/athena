@@ -44,6 +44,10 @@ Une ligne par entité (construire_entites) :
   nb_articles              taille (premier périmètre, toute la période)
   nb_candidatures_erc      candidatures ERC, toutes années (null : aucune ou pas de données ERC)
   nb_laureats_anr          projets ANR lauréats, toutes années (null : aucun ou pas de données ANR)
+  nb_laureats_anr_avec_composantes  idem, avec les établissements composantes (scanR)
+  composantes_scanr        ROR des établissements composantes (super-organisation scanR : PSL -> ENS,
+                           EPHE...) ; [] sinon. Hors bibliométrie, les établissements français suivent
+                           scanR, jamais la lignée OpenAlex
   nb_laureats_prix         lauréats de prix, toutes années (null : aucun ou pas de données prix)
   pays_compare             pays retenu pour la comparaison internationale (bibliométrie)
   pays_compare_erc         pays retenu pour la comparaison internationale ERC (erc_meta)
@@ -261,7 +265,9 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
     f_brevets = data_dir / "innovation" / "brevets" / "indicateurs" / "brevets_science.parquet"
     if f_brevets.exists():
         brevets = duckdb.sql(f"""
-            SELECT DISTINCT entite_id, entite_type
+            SELECT DISTINCT entite_id,
+                   CASE WHEN entite_type = 'etablissement_avec_composantes' THEN 'etablissement'
+                        ELSE entite_type END AS entite_type
             FROM read_parquet('{f_brevets}')
             WHERE cpc_code IS NULL
         """).df()
@@ -312,9 +318,11 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
     f_anr = Path(anr_dir) / "anr_entites.parquet" if anr_dir else None
     ent["nb_laureats_anr"] = pd.NA
     if f_anr is not None and f_anr.exists():
-        anr = duckdb.sql(f"SELECT entite_id, entite_type, nom, pays_code, nb_laureats "
-                         f"FROM read_parquet('{f_anr}')").df()
+        anr = duckdb.sql(f"SELECT * FROM read_parquet('{f_anr}')").df()
         ent["nb_laureats_anr"] = ent["entite_id"].map(dict(zip(anr["entite_id"], anr["nb_laureats"])))
+        if "nb_laureats_avec_composantes" in anr.columns:
+            ent["nb_laureats_anr_avec_composantes"] = ent["entite_id"].map(
+                dict(zip(anr["entite_id"], anr["nb_laureats_avec_composantes"])))
         ajout = anr[~anr["entite_id"].isin(set(ent["entite_id"]))]
         if len(ajout):
             ajout = pd.DataFrame({
@@ -324,12 +332,29 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
                 "nb_structures_rattachees": 0, "nom_openalex": None,
                 "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
                 "nb_laureats_anr": ajout["nb_laureats"]})
+            if "nb_laureats_avec_composantes" in anr.columns:
+                ajout["nb_laureats_anr_avec_composantes"] = anr.loc[ajout.index, "nb_laureats_avec_composantes"].values
             ent = pd.concat([ent, ajout], ignore_index=True)
             if verbose:
                 print(f"ANR : {len(ajout):,} entités sans données bibliométriques ajoutées "
                       f"(dont {int(ajout['pays_code'].isin(PAYS_FR).sum())} établissements français)")
     ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
     ent["nb_laureats_anr"] = ent["nb_laureats_anr"].astype("Int64")
+    if "nb_laureats_anr_avec_composantes" not in ent.columns:
+        ent["nb_laureats_anr_avec_composantes"] = pd.NA
+    ent["nb_laureats_anr_avec_composantes"] = ent["nb_laureats_anr_avec_composantes"].astype("Int64")
+
+    # --- Établissements composantes (super-organisations de scanR, relation Paysage
+    # « Établissement-composante ») : vue « avec composantes » des onglets hors bibliométrie
+    # (lignes entite_type = etablissement_avec_composantes des tables ANR, ERC, prix, innovation)
+    try:
+        from .affiliations import composantes_ror
+        comp = composantes_ror(referentiel_dir)
+        comp = comp[comp["ror"] != comp["entite_id"]].groupby("entite_id")["ror"].agg(lambda v: sorted(set(v)))
+    except FileNotFoundError:
+        comp = pd.Series(dtype=object)
+    ent["composantes_scanr"] = [list(comp.get(i, [])) if e == "etablissement" else []
+                                for i, e in zip(ent["entite_id"], ent["entite_type"])]
 
     # --- Prix : taille (les établissements présents seulement dans les prix, souvent des
     # laboratoires cités comme affiliation, ne sont pas ajoutés au registre) -----------

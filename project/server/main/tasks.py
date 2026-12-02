@@ -426,17 +426,17 @@ def _compute(args: dict) -> dict:
 
 # ---------------------------------------------------------------------------
 # 6e. ANR : seulement si demandé ({"steps": ["anr"]})
-#    Lit : base scanR des projets et participations (/data/projets/scanr/), référentiel (Paysage ->
-#          ROR, SIRET/UAI, tutelles), lignée OpenAlex du snapshot
+#    Lit : base scanR des projets et participations (/data/projets/scanr/ ; les participations font foi
+#          pour les établissements, comme le tableau de bord Financements par AAP), correspondance
+#          Paysage -> ROR ; PAS de lignée OpenAlex
 #    Appelle aboutness OpenAlex pour TOUS les projets (titre + résumé ; 0,01 $ par texte, 1 req/s,
 #          plafond ABOUTNESS_BUDGET_USD par lancement, cache /data/aboutness/) : RELANCER jusqu'à
 #          "complet": true
-#    Contrôle : participants comparés aux participations de scanR (alerte, anr_controle_scanr.csv)
 #    Écrit dans anr/ : anr_projets, anr_participations, anr_effectifs, anr_entites (.parquet),
-#          anr_non_rattaches.csv, anr_controle_scanr.csv, anr_meta.json
+#          anr_non_rattaches.csv (établissements scanR sans ROR), anr_meta.json
 #    Publiées (étape publish) : anr_effectifs (entité x année d'appel x panel x instrument),
 #          anr_projets (grain fin : partenaires, entreprises des LabCom), anr_meta ; entites
-#          reçoit nb_laureats_anr
+#          reçoit nb_laureats_anr, nb_laureats_anr_avec_composantes et composantes_scanr
 # ---------------------------------------------------------------------------
     etape("anr", step_anr)
 
