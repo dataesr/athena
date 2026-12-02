@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import json
 import re
+import shutil
 import tempfile
 from collections import Counter
 from contextlib import ExitStack
@@ -368,8 +369,9 @@ def _valider_identifiant(type_source, valeur):
     return type_attendu, identifiant if valide else None
 
 
-# Règle de rattachement des déposants : à changer quand la règle change, pour forcer le recalcul
-# d'un dossier « rattachement » existant (ses empreintes d'entrées ne suffisent pas à le voir).
+# Règle de rattachement des déposants : à incrémenter quand la règle change dans le code (les
+# empreintes des entrées ne le voient pas) ; compute_brevets recalcule alors le dossier
+# « rattachement » existant.
 # 2 : établissements français sans lignée OpenAlex (scanR fait foi), vue avec composantes.
 REGLE_RATTACHEMENT = 2
 
@@ -683,7 +685,7 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
     meta_ratt = json.loads((rattachement / "brevets_rattachement_meta.json").read_text(encoding="utf-8"))
     if meta_ratt.get("regle_rattachement") != REGLE_RATTACHEMENT:
         raise ValueError(f"Rattachement calculé avec une autre règle ({meta_ratt.get('regle_rattachement')}, "
-                         f"attendu {REGLE_RATTACHEMENT}) : supprimer {rattachement} et relancer compute_brevets")
+                         f"attendu {REGLE_RATTACHEMENT}) : relancer compute_brevets, qui le recalcule")
     if meta_ratt["source_normalisation"] != meta_normalise["source"]:
         raise ValueError("Rattachement et normalisation issus de sources différentes")
     fichiers = {}
@@ -916,8 +918,11 @@ def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR,
                 raise ValueError(f"Normalisation incomplète ou incohérente : {path}")
     else:
         normaliser_export(export, normalise)
+    # Rattachement : résultat intermédiaire, réutilisé s'il est à jour ; sinon (autre règle de
+    # rattachement, entrées modifiées, dossier incomplet) supprimé et recalculé automatiquement
     if rattachement.exists():
-        meta = json.loads((rattachement / "brevets_rattachement_meta.json").read_text(encoding="utf-8"))
+        f_meta = rattachement / "brevets_rattachement_meta.json"
+        meta = json.loads(f_meta.read_text(encoding="utf-8")) if f_meta.is_file() else {}
         references = _references(ref_dir)
         lineage = [data_dir / "institutions.parquet", data_dir / "inst_lineage.parquet"]
         if any(p.is_file() for p in lineage) and not all(p.is_file() for p in lineage):
@@ -925,13 +930,18 @@ def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR,
         if all(p.is_file() for p in lineage):
             references += lineage
         if meta.get("regle_rattachement") != REGLE_RATTACHEMENT:
-            raise ValueError(f"Rattachement calculé avec une autre règle ({meta.get('regle_rattachement')}, "
-                             f"attendu {REGLE_RATTACHEMENT}) : supprimer {rattachement} et relancer")
-        if (meta["acteurs_sha256"] != _empreinte(normalise / "brevets_acteurs.parquet")
-                or meta["lignee_openalex_disponible"] != all(p.is_file() for p in lineage)
-                or any(meta["empreintes_entrees"].get(str(p)) != _empreinte(p) for p in references)):
-            raise ValueError("Rattachement existant incompatible avec les entrées")
-    else:
+            motif = f"règle de rattachement {meta.get('regle_rattachement')} (attendue : {REGLE_RATTACHEMENT})"
+        elif (meta.get("acteurs_sha256") != _empreinte(normalise / "brevets_acteurs.parquet")
+              or meta.get("lignee_openalex_disponible") != all(p.is_file() for p in lineage)
+              or any((meta.get("empreintes_entrees") or {}).get(str(p)) != _empreinte(p) for p in references)):
+            motif = "entrées modifiées (déposants, référentiels ou lignée)"
+        else:
+            motif = None
+        if motif:
+            if verbose:
+                print(f"Brevets : rattachement existant périmé ({motif}) : recalculé -> {rattachement}")
+            shutil.rmtree(rattachement)
+    if not rattachement.exists():
         rattacher_deposants(normalise, rattachement, ref_dir, data_dir)
     extraire_publications_oa(normalise, data_dir, nomenclature, workers, verbose)
     meta = _calculer_brevets(normalise, rattachement, data_dir, nomenclature)

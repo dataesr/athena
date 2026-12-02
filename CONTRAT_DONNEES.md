@@ -549,8 +549,8 @@ collections de brevets n'apparaissent pas si le calcul n'a pas été effectué.
 
 Établissements des déposants : règle commune (scanR), sans lignée OpenAlex pour un
 établissement français ; vue avec composantes : lignes `etablissement_avec_composantes`
-(voir §1). Un dossier `rattachement` calculé avec une règle antérieure est refusé
-(`REGLE_RATTACHEMENT`) : le supprimer et relancer `compute_brevets()`.
+(voir §1). Un dossier `rattachement` calculé avec une règle antérieure (`REGLE_RATTACHEMENT`) ou
+avec d'autres entrées est recalculé automatiquement par `compute_brevets()`.
 
 #### `brevets_science` — RSI et indicateurs de liaison science–brevet
 
