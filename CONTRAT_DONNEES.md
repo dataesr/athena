@@ -255,7 +255,8 @@ disponibles (`anr_meta.candidatures_disponibles = false`), donc pas de taux de s
 elles le seront, `nb_candidatures` et `nb_candidatures_retenues` s'ajouteront au même grain,
 avec la même règle que `erc_effectifs`, sans renommer les champs existants.
 
-Une ligne par `entite_type` × `entite_id` × `annee_appel` × `discipline_code` × `instrument_code`.
+Une ligne par `entite_type` × `entite_id` × `annee_appel` × `discipline_code` × `instrument_code`
+(`composante` est fonction de l'instrument et de l'année : elle ne change pas le grain).
 Pas d'entité `MONDE` : l'ANR est un financeur national.
 
 | Champ                          | Type           | Contenu                                                                                                       |
@@ -264,6 +265,7 @@ Pas d'entité `MONDE` : l'ANR est un financeur national.
 | `annee_appel`                  | entier         | année de l'appel à projets (édition ; identique à l'année de l'identifiant `ANR-AA-…`)                        |
 | `discipline_code`              | texte ou null  | panel ERC du projet (topic du titre et du résumé par le classifieur OpenAlex) ; null : non classé             |
 | `instrument_code`              | texte          | instrument (voir ci-dessous et `anr_meta.instruments`)                                                        |
+| `composante`                   | texte          | composante du plan d'action de l'ANR : `aapg`, `eer_international`, `ierc`, `specifiques`, `avant_aapg` (voir ci-dessous) |
 | `nb_laureats`                  | entier         | projets financés dont au moins un partenaire est rattaché à l'entité                                          |
 | `nb_laureats_coordination`     | entier         | dont coordonnés par l'entité                                                                                  |
 | `nb_participations_laureates`  | entier         | participations (partenaires) rattachées à l'entité                                                            |
@@ -277,6 +279,32 @@ appels internationaux…). Chaque instrument appartient à un groupe (`anr_meta.
 `ANR_GROUPES_INSTRUMENTS`) : `generique`, `partenariat_entreprise` (`LABCOM`,
 `LABCOM_CONSOLIDATION`, `PRCE`, `CHIN` chaires industrielles), `international` (`PRCI`),
 `autres`. Le front filtre un groupe en sommant ses instruments.
+
+Composante : **le filtre de l'onglet Financements**, aligné sur la communication de l'ANR.
+Le [plan d'action de l'ANR](https://anr.fr/fileadmin/documents/2025/ANR-PA-2026-Plan-Action.pdf)
+(2026, section A.2) répartit ses financements en quatre composantes ; le tableau en ajoute une
+pour les années d'avant l'appel générique (`ANR_COMPOSANTES` dans `config.py`, dans l'ordre
+d'affichage, `composante_defaut = aapg`) :
+
+| `composante`        | Libellé                           | Contenu                                                                                                                                       |
+| ------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aapg`              | Appel à projets générique         | composante « Recherche et innovation » : `PRC`, `JCJC`, `PRCE`, `PRCI`, `PRME` (et `AAPG`, instrument non renseigné), depuis 2014             |
+| `eer_international` | Europe et international           | composante « Construction de l'EER et attractivité internationale » : `MRSEI`, `SRSEI`, `T-ERC`, `Access ERC`, appels transnationaux (ERA-NET, Partnerships, JPI, Belmont Forum…) et bilatéraux hors AAPG |
+| `ierc`              | Partenariats avec les entreprises | composante « Impact économique de la recherche et compétitivité » : `LABCOM`, `LABCOM_CONSOLIDATION`, `CHIN`, `ASTRID`, `ASTRID-Maturation` |
+| `specifiques`       | Appels spécifiques                | actions spécifiques hors AAPG depuis 2014 : Flash, appels thématiques (COVID-19, IA…), Challenges, SAPS…                                     |
+| `avant_aapg`        | Programmes 2005-2013              | appels antérieurs à l'AAPG (programme blanc, jeunes chercheurs, programmes thématiques), quel que soit leur objet, sauf ceux de `ierc`         |
+
+Le PRCE et le PRCI font partie de l'appel générique (`aapg`), pas des composantes entreprises
+ou internationale : c'est le périmètre des bilans annuels de l'ANR (AAPG 2024 : 1 713 projets,
+dont 923 PRC, 396 JCJC, 121 PRCE, 186 PRCI, 87 PRME), que `FR` doit retrouver.
+Règle (`anr.composante_anr`), dans l'ordre : instrument de `ierc` → `ierc` ; année < 2014
+(`ANR_ANNEE_AAPG`) → `avant_aapg` ; instrument de l'AAPG → `aapg` ; instrument listé dans
+`ANR_COMPOSANTES_INSTRUMENTS["eer_international"]` ou appel reconnu à son nom
+(`ANR_COMPOSANTE_INTERNATIONAL_MOTIF`) → `eer_international` ; sinon `specifiques`. Les
+instruments classés `specifiques` faute de règle sont listés dans
+`anr_meta.controles.composantes.instruments_specifiques`, pour relecture.
+Les groupes d'instruments (`groupe_instrument`) restent le regroupement public-privé de
+l'onglet innovation ; ils ne servent pas de filtre à l'onglet Financements.
 
 Établissements : même règle que les ERC et les prix (structure du partenaire, successeur
 Paysage, ROR, toutes les tutelles de ses laboratoires RNSR, puis lignée OpenAlex). **Tous les
@@ -298,7 +326,7 @@ LABCOM`) ; le détail des entreprises partenaires est dans `anr_projets.partenai
 | `statut`                       | `laureat` (`candidature` quand les candidatures seront disponibles)                                        |
 | `annee_appel`                  | année de l'appel                                                                                           |
 | `appel_code`                   | appel d'origine dans scanR (`AAPG2025`, `LabCom`…)                                                         |
-| `instrument_code`, `groupe_instrument` | instrument et groupe (voir `anr_effectifs`)                                                        |
+| `instrument_code`, `groupe_instrument`, `composante` | instrument, groupe et composante (voir `anr_effectifs`)                               |
 | `comite_code`                  | comité d'évaluation scientifique de l'appel générique (`CE14`…), sinon null                                |
 | `budget_total`, `budget_finance` | budget du projet et aide ANR (euros)                                                                     |
 | `topic_id`, `discipline_code`, `domaine_code` | topic OpenAlex et panel ERC                                                                 |
@@ -325,9 +353,12 @@ structure), `ror`, `pays_code`, `montant`, `rattachee` (au moins un établisseme
 | `annees_provisoires`, `annees_provisoires_motifs` | années dont les résultats ne sont pas tous publiés (à signaler)                                                    |
 | `candidatures_disponibles`  | `false` : pas de candidatures, pas de taux de succès                                                                                     |
 | `modes_comptage`            | `{ projets: ["nb_laureats"], participations: ["nb_participations_laureates"], coordination: ["nb_laureats_coordination"] }`              |
-| `instruments`               | liste `{ code, libelle, groupe, nb_laureats, part_classee, annee_min, annee_max, appels }`, par nombre de projets décroissant            |
+| `instruments`               | liste `{ code, libelle, groupe, composantes, nb_laureats, part_classee, annee_min, annee_max, appels }`, par nombre de projets décroissant            |
 | `groupes`                   | liste `{ code, libelle, instruments, nb_instruments, nb_laureats }` (`instruments` null pour `autres` : voir `instruments[].groupe`)      |
 | `groupe_defaut`             | groupe affiché par défaut (null : tous)                                                                                                  |
+| `composantes`               | liste `{ code, libelle, description, nb_laureats, annee_min, annee_max, instruments: [{ code, nb_laureats }] }`, dans l'ordre d'affichage (voir `anr_effectifs`) |
+| `composante_defaut`         | composante affichée par défaut (`aapg`)                                                                                                  |
+| `plan_action_url`           | plan d'action de l'ANR qui définit les composantes (lien à citer)                                                                         |
 | `parametres`                | paramètres du calcul (alias, groupes, rattachement)                                                                                      |
 | `controles`                 | `nb_projets`, `nb_projets_fr` (= `nb_projets` attendu), `nb_participations_sans_pays_comptees_fr`, taux d'identification et de rattachement, `liens_etablissement`, `categories_partenaires`, `partenariat_entreprise` (par instrument : projets, projets avec entreprise, entreprises identifiées, avec SIREN), couverture du panel (`pct_projets_classes`, `topic_source`), cohérence avec les participations de scanR, montants |
 | `methode`, `sources`        | textes à afficher tels quels                                                                                                             |
@@ -757,6 +788,8 @@ note de méthode dans tableaux :
 | ERC : solde de mobilité des lauréats | `solde_mobilite_laureats` | `nb_laureats_arrivees - nb_laureats_departs` (entité)                                       | — (différence, pas un ratio)                                                                |
 | ERC : intensité de candidature       | `intensite_candidature`   | `part_candidatures` (entité)                                                                | `part_articles` (entité)                                                                    |
 | Prix : part des lauréats             | `part_laureats_prix`      | `nb_laureats` (établissement, `prix_effectifs`)                                             | `nb_laureats` (`FR`)                                                                        |
+| ANR : part du total France           | `part_laureats_anr`       | `nb_laureats` (établissement, `anr_effectifs`)                                              | `nb_laureats` (`FR`)                                                                        |
+| ANR : part des projets coordonnés    | `part_coordination_anr`   | `nb_laureats_coordination` (entité)                                                         | `nb_laureats` (même entité)                                                                 |
 | ERC : taux de candidature au vivier  | `taux_candidature_vivier` | `nb_candidatures` (entité, `erc_effectifs`)                                                 | `nb_chercheurs` (même entité, `viviers_effectifs`)                                          |
 | Vivier : part de chercheurs top 10 % | `part_chercheurs_top10`   | `nb_chercheurs_top10` (entité)                                                              | `nb_chercheurs` (même entité)                                                               |
 | Prix : part de femmes                | `part_femmes_prix`        | `nb_laureats_femmes` (entité)                                                               | `nb_laureats_femmes + nb_laureats_hommes` (même entité)                                     |
@@ -809,6 +842,11 @@ rapportées aux chercheurs actifs de ce pays.
 - Complément de l'intensité de candidature (`part_candidatures` ÷ `part_articles`) : ici on
   compte des personnes, pas des articles, ce qui neutralise les écarts de productivité entre pays.
   Ce sont des ordres de grandeur (personnes OpenAlex, pas des effectifs RH).
+
+ANR : même composante (filtre sur `composante`), mêmes années d'appel et mêmes panels au
+numérateur et au dénominateur, effectifs sommés avant de diviser. Un projet comptant pour
+plusieurs établissements, les parts des établissements ne s'additionnent pas à 100 %. Pas de
+taux de succès tant que `anr_meta.candidatures_disponibles` est `false`.
 
 Prix : mêmes prix (un groupe = la liste `prix_meta.groupes[].prix`) et mêmes années au
 numérateur et au dénominateur, effectifs sommés avant de diviser. Un lauréat comptant pour

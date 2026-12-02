@@ -476,6 +476,74 @@ ANR_GROUPES_LIBELLES = {
     "autres": "Autres appels",
 }
 ANR_GROUPE_DEFAUT = None           # None = tous les instruments par défaut
+# Composantes du plan d'action de l'ANR (filtre principal du tableau, onglet Financements), dans
+# l'ordre d'affichage. Source : Plan d'action 2026 de l'ANR, section A.2 (ANR_PLAN_ACTION_URL) :
+#   - « Recherche et innovation », portée par l'appel à projets générique (AAPG) : les cinq
+#     instruments JCJC, PRME, PRC, PRCE et PRCI. Le PRCE et le PRCI font partie de l'AAPG (et
+#     non des composantes entreprises ou internationale) : c'est le périmètre des bilans annuels
+#     publiés par l'ANR (« AAPG 2024 : 1 713 projets dont 923 PRC, 396 JCJC... »).
+#   - « Construction de l'Espace européen de la recherche (EER) et attractivité internationale » :
+#     MRSEI, SRSEI, Tremplin-ERC, Access-ERC, appels transnationaux (Partnerships Horizon Europe,
+#     ERA-NET, JPI, Belmont Forum...) et appels bilatéraux opérés hors AAPG.
+#   - « Impact économique de la recherche et compétitivité » (IERC) : LabCom, Chaires
+#     industrielles, ASTRID et ASTRID Maturation (les instituts Carnot ne sont pas des projets).
+#   - Actions spécifiques hors AAPG : appels Flash, appels thématiques, Challenges...
+# Plus une composante propre au tableau pour les années d'avant l'AAPG (avant ANR_ANNEE_AAPG :
+# programme blanc, jeunes chercheurs, programmes thématiques), que les composantes d'aujourd'hui
+# ne décrivent pas.
+# Règle (anr.composante_anr), dans l'ordre : instrument de ANR_COMPOSANTES_INSTRUMENTS["ierc"] ->
+# ierc ; année < ANR_ANNEE_AAPG -> avant_aapg ; instrument de l'AAPG -> aapg ; instrument de
+# ANR_COMPOSANTES_INSTRUMENTS["eer_international"] ou appel reconnu par
+# ANR_COMPOSANTE_INTERNATIONAL_MOTIF -> eer_international ; sinon specifiques. Les instruments
+# classés en specifiques sont listés dans anr_meta.controles.composantes pour relecture.
+ANR_PLAN_ACTION_URL = "https://anr.fr/fileadmin/documents/2025/ANR-PA-2026-Plan-Action.pdf"
+ANR_ANNEE_AAPG = 2014              # premier appel à projets générique
+ANR_COMPOSANTES = {
+    "aapg": {
+        "libelle": "Appel à projets générique",
+        "description": "Composante « Recherche et innovation » de l'ANR : les cinq instruments de l'appel à "
+                       "projets générique (PRC, JCJC, PRCE, PRCI, PRME), depuis 2014.",
+    },
+    "eer_international": {
+        "libelle": "Europe et international",
+        "description": "Composante « Construction de l'Espace européen de la recherche et attractivité "
+                       "internationale » : MRSEI, SRSEI, Tremplin-ERC, Access-ERC, appels transnationaux et "
+                       "bilatéraux hors appel générique (le PRCI fait partie de l'appel générique).",
+    },
+    "ierc": {
+        "libelle": "Partenariats avec les entreprises",
+        "description": "Composante « Impact économique de la recherche et compétitivité » : LabCom, Chaires "
+                       "industrielles, ASTRID et ASTRID Maturation (le PRCE fait partie de l'appel générique).",
+    },
+    "specifiques": {
+        "libelle": "Appels spécifiques",
+        "description": "Actions spécifiques hors appel générique : appels Flash, appels thématiques (COVID-19, "
+                       "intelligence artificielle...), Challenges, Science avec et pour la société...",
+    },
+    "avant_aapg": {
+        "libelle": "Programmes 2005-2013",
+        "description": "Appels antérieurs à l'appel à projets générique : programme blanc, jeunes chercheurs, "
+                       "programmes thématiques.",
+    },
+}
+ANR_COMPOSANTES_INSTRUMENTS = {
+    "aapg": ["PRC", "JCJC", "PRCE", "PRCI", "PRME", "AAPG"],
+    "ierc": ["LABCOM", "LABCOM_CONSOLIDATION", "CHIN", "ASTRID", "ASTRID-Maturation"],
+    "eer_international": ["MRSEI", "MRSE", "Montage de Réseaux Scientifiques Européens et/ou Internationaux",
+                          "SRSEI", "T-ERC", "TERC", "Access ERC", "Percée JCJC",
+                          "Construction de l Espace Europeen de la Recherche"],
+}
+# Appels transnationaux et bilatéraux (hors AAPG) reconnus à leur nom (motif sensible à la casse) :
+# ERA-NET et Partnerships Horizon Europe, JPI et JPND, EJP, PRIMA, Belmont Forum, appels avec une
+# agence étrangère (BMBF, DFG, JST, NRF, FRQ...) ; FRAL : programme franco-allemand en SHS (ANR-DFG).
+ANR_COMPOSANTE_INTERNATIONAL_MOTIF = (
+    r"ERA|Era|JPI|JPND|JPco|EJP|EP PerMed|PRIMA|Belmont|CRCNS|NEURON|Euro[Nn]ano[Mm]ed|E-?R(are|ARE)|THCS|"
+    r"CETP|DUT\b|Water4All|WaterWorks|IC4WATER|NORFACE|T-AP|LEAP|SUMFOREST|Heritage plus|GENDER-NET|"
+    r"HERA\b|EN-SUGI|ICT-AGRI|FutureFoodS|EuroHPC|COFASP|FACCE|ANIHWA|MARTERA|CoEN|COEN|ORA\d*\b|ORA[- ]|"
+    r"EUPAHW|Biodiv|ARIMNet|HDHL|FRAL|CONCERT|BMBF|DFG|JST|NRF|FRQ|TACR|DST\b|ASEAN|PIRE|SPPEXA|"
+    r"[Bb]ilat|[Ff]ranco|transnational|^ACT$"
+)
+ANR_COMPOSANTE_DEFAUT = "aapg"
 # Années provisoires (résultats des appels publiés au fil de l'eau) : liste imposée, ou None =
 # règle automatique : parmi les deux dernières années, celles qui ont moins de
 # ANR_SEUIL_ANNEE_COMPLETE fois la médiane des projets des 5 années précédentes

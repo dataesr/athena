@@ -24,7 +24,14 @@ Règles (communes avec l'ERC et les prix)
     PRCE, PRCI, PRME), sinon l'appel (action de scanR) normalisé par ANR_INSTRUMENTS_ALIAS
     (LabCom, LABCOM -> LABCOM ; JC -> JCJC...), sinon l'appel tel quel ; AAPGAAAA sans
     instrument -> AAPG. appel_code garde l'appel d'origine. groupe_instrument :
-    ANR_GROUPES_INSTRUMENTS (generique, partenariat_entreprise, international), sinon autres.
+    ANR_GROUPES_INSTRUMENTS (generique, partenariat_entreprise, international), sinon autres
+    (regroupement public-privé de l'onglet innovation).
+  Composante : composante du plan d'action de l'ANR (filtre de l'onglet Financements), par
+    composante_anr(instrument_code, annee_appel) : aapg (PRC, JCJC, PRCE, PRCI, PRME depuis 2014),
+    eer_international (MRSEI, Tremplin-ERC, appels transnationaux et bilatéraux hors AAPG), ierc
+    (LabCom, Chaires industrielles, ASTRID), specifiques (Flash, appels thématiques...),
+    avant_aapg (2005-2013). Fonction de l'instrument et de l'année : une colonne de plus dans
+    anr_effectifs, sans changer le grain. Voir ANR_COMPOSANTES dans config.py.
   Établissement : affiliations.rattacher_structures sur participant_id : la structure (Paysage
     -> successeur -> ROR) et, pour un laboratoire RNSR, TOUTES ses tutelles (relation
     « établissement tutelle » du référentiel scanR, pas les « établissements participants »),
@@ -55,12 +62,13 @@ Règles (communes avec l'ERC et les prix)
 Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
 ---------------------------------------
   anr_effectifs.parquet        (publiée) entite_type (pays | etablissement) x entite_id x
-                               annee_appel x discipline_code x instrument_code : nb_laureats,
+                               annee_appel x discipline_code x instrument_code (+ composante,
+                               fonction des deux) : nb_laureats,
                                nb_laureats_coordination, nb_participations_laureates,
                                montant_laureats
   anr_projets.parquet          (publiée) une ligne par projet : projet_id, acronyme, titre,
                                statut (laureat), annee_appel, appel_code, instrument_code,
-                               groupe_instrument, comite_code, budget_total, budget_finance,
+                               groupe_instrument, composante, comite_code, budget_total, budget_finance,
                                source_montant, topic_id, topic_score, topic_source,
                                discipline_code, domaine_code, doute, nb_participations,
                                nb_participations_rattachees, nb_partenaires_entreprises,
@@ -76,7 +84,8 @@ Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
   anr_controle_scanr.csv       participations dont les participants (structure + tutelles) diffèrent
                                des participations de scanR, qui font foi (controle_scanr.py ; alerte
                                au-delà de SCANR_SEUIL_ALERTE)
-  anr_meta.json                (publiée) source, années (dont provisoires), instruments et groupes,
+  anr_meta.json                (publiée) source, années (dont provisoires), instruments, groupes et
+                               composantes,
                                couverture (panel, rattachement), contrôles, méthode
 
 Exemple :
@@ -94,7 +103,9 @@ import pandas as pd
 
 from .affiliations import lignes_entites, rattacher_structures, tutelles_ror
 from .common import pays_entite
-from .config import (ANR_ANNEES_PROVISOIRES, ANR_DIR, ANR_GROUPE_DEFAUT, ANR_GROUPES_INSTRUMENTS,
+from .config import (ANR_ANNEE_AAPG, ANR_ANNEES_PROVISOIRES, ANR_COMPOSANTE_DEFAUT,
+                     ANR_COMPOSANTE_INTERNATIONAL_MOTIF, ANR_COMPOSANTES, ANR_COMPOSANTES_INSTRUMENTS,
+                     ANR_DIR, ANR_GROUPE_DEFAUT, ANR_GROUPES_INSTRUMENTS, ANR_PLAN_ACTION_URL,
                      ANR_GROUPES_LIBELLES, ANR_INSTRUMENTS_ALIAS, ANR_INSTRUMENTS_LIBELLES,
                      ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE, ANR_RATTACHEMENT_LIGNEE,
                      ANR_SEUIL_ANNEE_COMPLETE, ANR_TYPES, DATA_DIR, NOMENCLATURE_DISCIPLINAIRE,
@@ -164,6 +175,24 @@ def groupe_instrument(code: str, groupes: dict = None) -> str:
     return (_GROUPES if groupes is None else groupes).get(code, "autres")
 
 
+_COMPOSANTE_INTERNATIONAL = re.compile(ANR_COMPOSANTE_INTERNATIONAL_MOTIF)
+
+
+def composante_anr(code: str, annee) -> str:
+    """Composante du plan d'action de l'ANR (ANR_COMPOSANTES), dans l'ordre : partenariats avec
+    les entreprises (ierc), appels d'avant l'AAPG (avant_aapg), appel générique (aapg), Europe et
+    international (eer_international : liste, puis nom de l'appel), sinon appels spécifiques."""
+    if code in ANR_COMPOSANTES_INSTRUMENTS["ierc"]:
+        return "ierc"
+    if annee is not None and not pd.isna(annee) and int(annee) < ANR_ANNEE_AAPG:
+        return "avant_aapg"
+    if code in ANR_COMPOSANTES_INSTRUMENTS["aapg"]:
+        return "aapg"
+    if code in ANR_COMPOSANTES_INSTRUMENTS["eer_international"] or _COMPOSANTE_INTERNATIONAL.search(code):
+        return "eer_international"
+    return "specifiques"
+
+
 def libelle_instrument(code: str, instrument_scanr) -> str:
     if code in ANR_INSTRUMENTS_LIBELLES:
         return ANR_INSTRUMENTS_LIBELLES[code]
@@ -190,6 +219,7 @@ def lire_anr(f_scanr: Path, types=ANR_TYPES) -> tuple:
             "annee_appel": int(p["year"]) if p.get("year") else None,
             "appel_code": appel, "instrument_scanr": instr, "instrument_code": code,
             "groupe_instrument": groupe_instrument(code),
+            "composante": composante_anr(code, int(p["year"]) if p.get("year") else None),
             "comite_code": p.get("code_aap_comites") if isinstance(p.get("code_aap_comites"), str) else None,
             "budget_total": p.get("budgetTotal"), "budget_finance": p.get("budgetFinanced"),
             "acronyme": _langue(p.get("acronym")),
@@ -264,7 +294,8 @@ def instruments_meta(projets: pd.DataFrame) -> list:
     for code, g in projets.groupby("instrument_code"):
         res.append({"code": code, "libelle": libelle_instrument(code, g["instrument_scanr"].dropna().mode().iloc[0]
                                                                 if g["instrument_scanr"].notna().any() else None),
-                    "groupe": groupe_instrument(code), "nb_laureats": int(len(g)),
+                    "groupe": groupe_instrument(code), "composantes": sorted(set(g["composante"])),
+                    "nb_laureats": int(len(g)),
                     "part_classee": round(float(g["discipline_code"].notna().mean()), 4),
                     "annee_min": int(g["annee_appel"].min()) if g["annee_appel"].notna().any() else None,
                     "annee_max": int(g["annee_appel"].max()) if g["annee_appel"].notna().any() else None,
@@ -281,6 +312,21 @@ def groupes_meta(projets: pd.DataFrame) -> list:
              "instruments": None if g == "autres" else
              [i for i in ANR_GROUPES_INSTRUMENTS[g] if i in set(instr.get(g, []))],
              "nb_instruments": len(instr.get(g, [])), "nb_laureats": int(n.get(g, 0))} for g in ordre]
+
+
+def composantes_meta(projets: pd.DataFrame) -> list:
+    """Composantes dans l'ordre de ANR_COMPOSANTES : libellé, description, projets, années et
+    instruments (par nombre de projets décroissant)."""
+    res = []
+    for code, c in ANR_COMPOSANTES.items():
+        g = projets[projets["composante"] == code]
+        instr = g["instrument_code"].value_counts()
+        res.append({"code": code, "libelle": c["libelle"], "description": c["description"],
+                    "nb_laureats": int(len(g)),
+                    "annee_min": int(g["annee_appel"].min()) if g["annee_appel"].notna().any() else None,
+                    "annee_max": int(g["annee_appel"].max()) if g["annee_appel"].notna().any() else None,
+                    "instruments": [{"code": i, "nb_laureats": int(n)} for i, n in instr.items()]})
+    return res
 
 
 def partenariat_entreprise(projets: pd.DataFrame, parts: pd.DataFrame) -> dict:
@@ -365,10 +411,12 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
     # (src = "s") tant que les candidatures ANR ne sont pas disponibles
     eff = effectifs_projets(lignes.rename(columns={"projet_id": "project_id"}).assign(src="s"),
                             projets.rename(columns={"projet_id": "project_id"}).assign(laureat=True),
-                            ["annee_appel", "discipline_code", "instrument_code"], pi=True, coordination=True,
+                            ["annee_appel", "discipline_code", "instrument_code", "composante"], pi=True,
+                            coordination=True,
                             montant=True)
     eff = eff.rename(columns={"nb_pi_laureats": "nb_participations_laureates"})
-    eff = eff[["entite_type", "entite_id", "annee_appel", "discipline_code", "instrument_code", *EFFECTIFS]]
+    eff = eff[["entite_type", "entite_id", "annee_appel", "discipline_code", "instrument_code", "composante",
+               *EFFECTIFS]]
 
     # Participations et projets (avec couverture du rattachement)
     parts["rattachee"] = parts["ligne"].isin(set(liens["ligne"]))
@@ -382,7 +430,7 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
         projets[c] = projets[c].fillna(0).astype(int)
     projets["statut"] = "laureat"
     cols_p = ["projet_id", "acronyme", "titre", "statut", "type", "annee_appel", "appel_code", "instrument_code",
-              "groupe_instrument", "comite_code", "budget_total", "budget_finance", "source_montant", "topic_id",
+              "groupe_instrument", "composante", "comite_code", "budget_total", "budget_finance", "source_montant", "topic_id",
               "topic_score", "aboutness_note", "topic_source", "discipline_code", "domaine_code", "doute",
               "nb_participations", "nb_participations_rattachees", "nb_partenaires_entreprises"]
     cols_pa = ["projet_id", *[c for c in CHAMPS_PARTENAIRES], "identifie_scanr", "source_montant",
@@ -429,9 +477,14 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
         "instruments": instruments,
         "groupes": groupes_meta(projets),
         "groupe_defaut": ANR_GROUPE_DEFAUT,
+        "composantes": composantes_meta(projets),
+        "composante_defaut": ANR_COMPOSANTE_DEFAUT,
+        "plan_action_url": ANR_PLAN_ACTION_URL,
         "parametres": {"rattachement_lignee": bool(rattachement_lignee), "topics": "aboutness",
                        "tous_partenaires": True, "aboutness_complet": aboutness_complet,
                        "instruments_alias": ANR_INSTRUMENTS_ALIAS, "groupes_instruments": ANR_GROUPES_INSTRUMENTS,
+                       "annee_aapg": ANR_ANNEE_AAPG, "composantes_instruments": ANR_COMPOSANTES_INSTRUMENTS,
+                       "composante_international_motif": ANR_COMPOSANTE_INTERNATIONAL_MOTIF,
                        "instruments_partenaire_entreprise": list(ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE),
                        "annees_provisoires_imposees": (None if annees_provisoires_imposees is None
                                                        else list(annees_provisoires_imposees)),
@@ -447,6 +500,10 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
             "categories_partenaires": parts["categorie"].value_counts().to_dict(),
             "categories_source": parts["categorie_source"].fillna("aucune").value_counts().to_dict(),
             "partenariat_entreprise": partenariat_entreprise(projets, parts),
+            # Instruments classés en appels spécifiques par défaut (aucune règle) : à relire
+            "composantes": {"nb_projets": projets["composante"].value_counts().to_dict(),
+                            "instruments_specifiques": sorted(set(projets.loc[projets["composante"] == "specifiques",
+                                                                              "instrument_code"]))},
             "nb_instruments": len(instruments),
             "topic_source": src,
             "pct_projets_classes": round(100 * projets["discipline_code"].notna().mean(), 1),
@@ -462,6 +519,13 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
            "tous publiés." if prov else ""),
         "Instrument : instrument de l'appel générique (PRC, JCJC, PRCE, PRCI, PRME) depuis 2014, sinon "
         "l'appel (LabCom, ASTRID, programme blanc, programmes thématiques avant 2014...).",
+        "Composantes : celles du plan d'action de l'ANR. L'appel à projets générique comprend ses cinq "
+        "instruments, dont le PRCE (avec une entreprise) et le PRCI (international bilatéral), comme dans les "
+        "bilans publiés par l'ANR ; « Europe et international » réunit MRSEI, Tremplin-ERC, Access-ERC et les "
+        "appels transnationaux et bilatéraux hors appel générique ; « Partenariats avec les entreprises » réunit "
+        "LabCom, Chaires industrielles et ASTRID ; les autres appels depuis 2014 sont des appels spécifiques "
+        "(Flash, appels thématiques, Challenges). Les appels de 2005 à 2013, antérieurs à l'appel générique, "
+        "sont regroupés à part.",
         "Tous les partenaires d'un projet comptent ; le nombre de projets coordonnés est donné à part.",
         "Établissements : structure du partenaire (successeur Paysage, ROR) et toutes les tutelles de ses "
         "laboratoires RNSR, puis leurs tutelles OpenAlex, comme pour les bourses ERC, les prix et les articles.",
