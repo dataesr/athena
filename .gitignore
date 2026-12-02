@@ -34,3 +34,6 @@ doc/bso.tex
 
 # Présentations internes (ne pas publier)
 prez/
+
+docs/fr-bpi-data*
+test_*.py
