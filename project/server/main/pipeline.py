@@ -33,6 +33,7 @@ Les étapes (chacune dépend des précédentes)
                                                         partenaires, tutelles), panel ERC par
                                                         aboutness -> tables anr_*
   "startups"              compute_startups              startups ESR (facultatif)
+  "brevets"               compute_brevets               RSI et NOAI locaux (facultatif)
   "publish"               publish                       fichiers pour tableaux (publication/)
   (publish_mongo() n'est jamais lancé automatiquement : chargement en base à la main)
 
@@ -104,12 +105,13 @@ from .publications_auteurs import extraire_publications
 from .publish import publish
 from .referentiel import build_referentiel
 from .startups import compute_startups
+from .brevet import compute_brevets
 from .top10_citations import compute_top10
 from .top_journals import compute_top_journals, top_journals_from_review
 from .viviers import compute_viviers
 
 STEPS = ["referentiel", "sources_institutions", "disciplines", "top_journals", "top10", "erc", "prix",
-         "indicators", "publications", "prix_disciplines", "viviers", "copublications", "awards", "projets_scanr", "horizon_topics", "anr", "startups", "publish"]
+         "indicators", "publications", "prix_disciplines", "viviers", "copublications", "awards", "projets_scanr", "horizon_topics", "anr", "startups", "brevets", "publish"]
 
 
 # --- Étapes individuelles ------------------------------------------------------
@@ -223,6 +225,12 @@ def step_startups(data_dir: str = DATA_DIR, **kw):
     """startups ESR : créations par année et ROR."""
     return compute_startups(data_dir=data_dir, **kw)
 
+
+def step_brevets(data_dir: str = DATA_DIR, nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, **kw):
+    """Indicateurs science-brevet à partir d'une copie de l'export scanR."""
+    return compute_brevets(data_dir=data_dir, nomenclature=nomenclature, **kw)
+
+
 def step_publish(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir: str = DATA_DIR, **kw):
     """Étape 7 : fichiers de publication (le chargement Mongo reste manuel : publish_mongo())."""
     return publish(nomenclature, data_dir=data_dir, **kw)
@@ -260,7 +268,7 @@ def run(steps=None, start: str = None, end: str = None,
         i1 = STEPS.index(end) if end else len(STEPS) - 1
         steps = STEPS[i0:i1 + 1]
         if not start and not end:
-            steps = [step for step in steps if step not in ("startups")]
+            steps = [step for step in steps if step not in ("startups", "brevets")]
     inconnues = set(steps) - set(STEPS) - {"review"}
     if inconnues:
         raise ValueError(f"étapes inconnues : {sorted(inconnues)} ; disponibles : {STEPS + ['review']}")
@@ -286,6 +294,7 @@ def run(steps=None, start: str = None, end: str = None,
         "horizon_topics": lambda: step_horizon_topics(data_dir, nomenclature),
         "anr": lambda: step_anr(data_dir, nomenclature),
         "startups": lambda: step_startups(data_dir),
+        "brevets": lambda: step_brevets(data_dir, nomenclature),
         "publish": lambda: step_publish(nomenclature, data_dir),
     }
     if "review" in steps and not reviewed_csv:

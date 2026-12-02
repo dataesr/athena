@@ -336,7 +336,8 @@ def _entites(rors, referentiel, ref_dir, data_dir):
 
 def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
                      verbose: bool = True) -> dict:
-    """Calcule INN-STU-01 et écrit les agrégats et contrôles locaux."""
+    """Calcule les effectifs de startups et écrit les agrégats et contrôles locaux."""
+
     frame = get_ods_data(ODS_DATASET, strict=True, dtype=str)
     if frame.empty:
         raise ValueError(f"Le jeu ODS {ODS_DATASET} ne contient aucun enregistrement")

@@ -444,6 +444,10 @@ ANR_DIR = f"{DATA_DIR}/anr"
 ANR_TYPES = ("ANR",)               # types scanR ; "PIA ANR" : investissements d'avenir opérés par l'ANR
 ANR_RATTACHEMENT_LIGNEE = True     # un projet compte aussi pour les tutelles OpenAlex (comme les articles)
 
+# --- Brevets scanR (brevet.py) -----------------------------------------------------------
+PATENTS_SCANR_URL = "https://scanr-data.s3.gra.io.cloud.ovh.net/production/patents_denormalized.jsonl.gz"
+PATENTS_DIR = f"{DATA_ROOT}/brevets_scanr"  # copie locale partagée entre snapshots OpenAlex
+
 # --- DuckDB ---------------------------------------------------------------------
 DUCKDB_MEMORY_LIMIT = None    # ex. "16GB" ; None = défaut DuckDB (80 % de la RAM)
 DUCKDB_THREADS = None         # None = tous les cœurs

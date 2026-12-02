@@ -20,6 +20,9 @@ Sources, jointes sur le ROR :
   - les startups, si startups.compute_startups() a été lancé
     (<DATA_DIR>/innovation/startups_entites.parquet) : ROR absents du registre,
     sans modifier le sélecteur commun.
+  - les brevets, si brevet.compute_brevets() a été lancé
+    (<DATA_DIR>/innovation/brevets/indicateurs/brevets_science.parquet) :
+    ROR d'établissements absents du registre, sans modifier le sélecteur commun.
 
 Une ligne par entité (construire_entites) :
   entite_id                ROR court, code ISO du pays, ou MONDE
@@ -247,6 +250,57 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
                 "pays_compare": False, "tutelles": [], "nb_structures_rattachees": 0,
                 "nom_openalex": None, "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
             }])], ignore_index=True)
+    ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
+
+    # --- Brevets : établissements absents des données bibliométriques et ERC ---------
+    f_brevets = data_dir / "innovation" / "brevets" / "indicateurs" / "brevets_science.parquet"
+    if f_brevets.exists():
+        brevets = duckdb.sql(f"""
+            SELECT DISTINCT entite_id, entite_type
+            FROM read_parquet('{f_brevets}')
+            WHERE cpc_code IS NULL
+        """).df()
+        if brevets["entite_id"].isna().any():
+            raise ValueError(f"{f_brevets} : identifiant d'entité absent")
+        nouveaux = brevets[~brevets["entite_id"].isin(set(ent["entite_id"]))]
+        if len(nouveaux):
+            noms_openalex, pays_openalex, types_openalex = {}, {}, {}
+            institutions = data_dir / "institutions.parquet"
+            if institutions.exists():
+                with duckdb.connect() as con:
+                    colonnes = {row[0] for row in con.execute(
+                        f"DESCRIBE SELECT * FROM read_parquet('{institutions}')").fetchall()}
+                    if "ror" in colonnes:
+                        nom = "display_name" if "display_name" in colonnes else "NULL::VARCHAR"
+                        pays = "country_code" if "country_code" in colonnes else "NULL::VARCHAR"
+                        typ = "type" if "type" in colonnes else "NULL::VARCHAR"
+                        rows = con.execute(
+                            f"SELECT ror, {nom}, {pays}, {typ} FROM read_parquet('{institutions}') "
+                            "WHERE ror IS NOT NULL").fetchall()
+                        noms_openalex = {row[0]: row[1] for row in rows}
+                        pays_openalex = {row[0]: row[2] for row in rows}
+                        types_openalex = {row[0]: row[3] for row in rows}
+            ajouts = []
+            for row in nouveaux.itertuples(index=False):
+                if row.entite_type == "pays" and row.entite_id == "FR":
+                    ajouts.append({
+                        "entite_id": "FR", "entite_type": "pays", "nom": "France",
+                        "pays_code": "FR", "type_openalex": None, "nb_articles": 0,
+                        "pays_compare": False, "tutelles": [], "nb_structures_rattachees": 0,
+                        "nom_openalex": None, "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
+                    })
+                elif row.entite_type == "etablissement":
+                    ajouts.append({
+                        "entite_id": row.entite_id, "entite_type": "etablissement",
+                        "nom": noms_openalex.get(row.entite_id) or row.entite_id,
+                        "pays_code": pays_openalex.get(row.entite_id),
+                        "type_openalex": types_openalex.get(row.entite_id), "nb_articles": 0,
+                        "pays_compare": False, "tutelles": [], "nb_structures_rattachees": 0,
+                        "nom_openalex": noms_openalex.get(row.entite_id),
+                        "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
+                    })
+            if ajouts:
+                ent = pd.concat([ent, pd.DataFrame(ajouts)], ignore_index=True)
     ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
 
     # --- Prix : taille (les établissements présents seulement dans les prix, souvent des

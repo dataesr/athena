@@ -34,6 +34,11 @@ CONTRAT_DONNEES.md. Résumé :
   viviers_meta             un document : période, paramètres, contrôles, textes de méthode
   startups                 créations de startups par entité, année et secteurs
   startups_meta            un document : sources, années, méthode et contrôles
+  brevets_science          effectifs de familles et RSI par entité, année et CPC
+  brevets_oa               couverture DOI et NOAI annuel par entité
+  brevets_oa_detail         détail du NOAI par année de publication et panel ERC
+  brevets_reference_oa      référence mondiale d'accès ouvert par année et panel
+  brevets_meta              un document : sources, méthode et contrôles
 
 1. publish()          écrit <DATA_DIR>/publication/<nomenclature>/<collection>.jsonl.gz
                       (+ .parquet) et manifest.json. Aucune base nécessaire.
@@ -86,7 +91,12 @@ COLLECTIONS = [
     "viviers_chercheurs",
     "viviers_meta",
     "startups",
-    "startups_meta"
+    "startups_meta",
+    "brevets_science",
+    "brevets_oa",
+    "brevets_oa_detail",
+    "brevets_reference_oa",
+    "brevets_meta",
 ]
 
 # Index créés dans Mongo (champs dans l'ordre des filtres des routes)
@@ -122,6 +132,17 @@ INDEX = {
     "viviers_meta": [],
     "startups": [[("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
     "startups_meta": [],
+    "brevets_science": [
+        [("entite_id", 1), ("annee", 1), ("cpc_code", 1)],
+        [("entite_type", 1), ("annee", 1)],
+    ],
+    "brevets_oa": [[("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
+    "brevets_oa_detail": [
+        [("entite_id", 1), ("annee", 1), ("annee_publication", 1), ("discipline_code", 1)],
+        [("discipline_code", 1), ("annee_publication", 1)],
+    ],
+    "brevets_reference_oa": [[("annee_publication", 1), ("discipline_code", 1)]],
+    "brevets_meta": [],
 }
 
 
@@ -316,6 +337,59 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
         raise ValueError("Anciennes sorties startups : relancer compute_startups() avant publication")
     elif verbose:
         print(f"{f_innovation} absent : volet Innovation non publié (lancer startups())")
+    # Brevets scanR : seules les tables agrégées entrent dans le manifeste.
+    brevets = data_dir / "innovation" / "brevets" / "indicateurs"
+    noms_brevets = {
+        "brevets_science": [
+            "entite_id", "entite_type", "annee", "cpc_code", "nb_familles",
+            "nb_familles_avec_science", "nb_dois", "perimetre", "taux_science",
+            "intensite_npr", "rsi", "nb_familles_reference",
+            "nb_familles_avec_science_reference", "statut",
+        ],
+        "brevets_oa": [
+            "entite_id", "entite_type", "annee", "nb_dois", "nb_dois_apparies",
+            "nb_dois_classes_oa_connu", "nb_dois_oa", "noai", "statut",
+        ],
+        "brevets_oa_detail": [
+            "entite_id", "entite_type", "annee", "annee_publication",
+            "discipline_code", "nb_dois", "nb_dois_oa", "reference_nb_total",
+            "reference_nb_oa", "noai_discipline",
+        ],
+        "brevets_reference_oa": [
+            "annee_publication", "discipline_code", "nb_total", "nb_statut_connu", "nb_oa",
+        ],
+    }
+    if (brevets / "brevets_science.parquet").exists():
+        attendus = [brevets / f"{nom}.parquet" for nom in noms_brevets]
+        attendus.append(brevets / "brevets_meta.json")
+        absents = [path for path in attendus if not path.is_file()]
+        if absents:
+            raise FileNotFoundError("Sorties brevets incomplètes : " + ", ".join(map(str, absents)))
+        for nom, colonnes in noms_brevets.items():
+            path = brevets / f"{nom}.parquet"
+            schema = {row[0] for row in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{path}')").fetchall()}
+            if schema != set(colonnes):
+                raise ValueError(f"Schéma {nom} inattendu : colonnes absentes "
+                                 f"{sorted(set(colonnes) - schema)}, supplémentaires {sorted(schema - set(colonnes))}")
+            tables[nom] = sql(f"SELECT {', '.join(colonnes)} FROM read_parquet('{path}')")
+            if nom in ("brevets_science", "brevets_oa", "brevets_oa_detail"):
+                if tables[nom][["entite_id", "entite_type"]].isna().any().any():
+                    raise ValueError(f"{nom} contient des identifiants d'entité absents")
+        meta_brevets = _json(brevets / "brevets_meta.json")
+        if set(meta_brevets) != {"source_scanr", "openalex", "controles", "methode"}:
+            raise ValueError("Métadonnées brevets absentes ou de schéma inattendu")
+        tables["brevets_meta"] = meta_brevets
+        ids = set()
+        for nom in ("brevets_science", "brevets_oa", "brevets_oa_detail"):
+            ids.update(tables[nom]["entite_id"].dropna())
+        manquants = ids - set(tables["entites"]["entite_id"])
+        if manquants:
+            raise ValueError(f"Entités brevets absentes du registre entites : {sorted(manquants)}")
+    elif ((brevets / "brevets_meta.json").exists()
+          or any((brevets / f"{nom}.parquet").exists() for nom in noms_brevets)):
+        raise ValueError("Sorties brevets sans brevets_science.parquet : relancer compute_brevets()")
+    elif verbose:
+        print(f"{brevets}/brevets_science.parquet absent : brevets non publiés (lancer compute_brevets())")
     return tables
 
 

@@ -419,6 +419,191 @@ incomplètes : afficher un avertissement et un état provisoire, sans promettre
 une date universelle de complétude. La publication ne démontre ni délivrance,
 ni valeur économique.
 
+#### Diagnostic préalable RSI / NOAI
+
+Choix retenus : comptage entier par déposant, panels ERC pour le NOAI et
+périmètre brevets scanR qualifié, avec référence OA mondiale. Le seuil minimal
+de publication reste à fixer après examen des effectifs. L'année de référence
+visée est la priorité si elle est vérifiable, sinon le dépôt selon une règle
+à valider ; aucune date de priorité n'est déduite automatiquement d'`isPriority`.
+Ces choix ne rendent pas les résultats directement comparables à ceux de l'article.
+
+Un export officiel existe à
+`https://scanr-data.s3.gra.io.cloud.ovh.net/production/patents_denormalized.jsonl.gz`
+(dernière modification observée le 10 juin 2026 ; vérifier sa fraîcheur et ses
+droits). Après téléchargement complet dans un emplacement de travail :
+
+```python
+from project.server.main.brevet import diagnostiquer_export
+
+diagnostic = diagnostiquer_export(chemin_export)
+```
+
+Le diagnostic lit le fichier en flux, vérifie son empreinte et rapporte les
+familles distinctes, les doublons, les DOI liés, les dates de dépôt, les
+identifiants des déposants et les sous-classes CPC. Les répartitions par année
+et type d'identifiant comptent les documents source, pas les familles. Le dépôt
+minimal est uniquement exploratoire ; l'absence de DOI n'établit pas l'absence
+de lien scientifique. Le diagnostic ne produit ni indicateur ni collection
+publiée. Il ne valide ni la provenance des liens, ni les droits, ni la couverture.
+
+Sur l'export du 10 juin 2026 (SHA-256
+`23dac4511f390d4d337be8c821d481387d909cbb8290b64bd85eccf94b77405a`),
+le diagnostic du 1er décembre trouve 248 417 documents pour 239 401 familles
+distinctes : 9 016 documents supplémentaires réutilisent donc un identifiant
+de famille. L'hypothèse « un document = une famille distincte » ne tient pas
+pour cet export. Il contient 34 252 familles distinctes avec au moins un DOI
+lié. L'année `year` diffère de l'année minimale de dépôt des documents pour
+28 790 enregistrements : ni l'une ni l'autre n'est validée comme priorité.
+Ces chiffres ne valent que pour cet export et ne qualifient pas les liens.
+
+#### Normalisation interne de l'export
+
+Avec les dépendances Python d'Athena installées, sur une copie complète :
+
+```python
+from project.server.main.brevet import normaliser_export
+
+normaliser_export(chemin_export, dossier_normalise)
+```
+
+Le dossier de sortie ne doit pas déjà exister. Il contient les Parquet
+`brevets_familles`, `brevets_documents`, `brevets_membres`, `brevets_acteurs`,
+`brevets_cpc` et `brevets_liens_publications`, ainsi que
+`brevets_normalisation_meta.json`. Les fichiers sont internes et ne sont pas
+chargés dans MongoDB. L'écriture n'expose le dossier final qu'une fois le
+traitement terminé ; l'empreinte SHA-256 de la copie source est conservée.
+
+Les familles sont distinctes par `inpadocFamily`. Les autres tables conservent
+la ligne source, et les enfants peuvent donc être répétés lorsque plusieurs
+documents décrivent une famille : dédoublonner au grain de l'indicateur avant
+de compter. Les documents sans famille sont conservés avec `famille_id = null`
+et ne créent pas de famille artificielle. Les dates, années et identifiants
+des acteurs restent ceux de la source : aucun rattachement aux établissements
+ni choix d'année de référence n'est encore effectué.
+
+Les DOI sont mis en minuscules, sans préfixe `doi.org`, et contrôlés
+syntaxiquement ; un DOI non normalisé reste dans `doi_source`. Pour l'export
+du 10 juin, 19 liens ont un DOI non normalisé et 34 246 familles ont au moins
+un DOI normalisé. Ces contrôles ne prouvent ni l'existence des publications,
+ni la nature des liens ; ils ne constituent pas encore le calcul du RSI ou du
+NOAI.
+
+#### Rattachement exploratoire des déposants
+
+Construire au préalable les référentiels Paysage et de tutelles scanR avec les
+étapes Athena existantes, puis utiliser les sorties normalisées :
+
+```python
+from project.server.main.brevet import rattacher_deposants
+
+rattacher_deposants(dossier_normalise, dossier_sortie, referentiel, snapshot_openalex)
+```
+
+Le dossier de sortie ne doit pas déjà exister. Les fichiers internes
+`brevets_identifiants_resolution.parquet`, `brevets_deposants_resolution.parquet`,
+`brevets_deposants_entites.parquet` et `brevets_rattachement_meta.json`
+conservent respectivement les résultats par identifiant, les statuts des
+déposants, les liens aux entités et les contrôles. Les entrées sont identifiées
+par leur empreinte ; les anciennes sorties de normalisation sans empreinte des
+tables doivent être recalculées.
+
+Seules les organisations déposantes sont candidates. Les identifiants typés
+ROR, Paysage, SIREN, SIRET, UAI et RNSR sont confrontés à la règle commune
+Athena ; les autres restent visibles dans les contrôles, sans attribution.
+Lorsqu'un déposant mène à plusieurs ROR directs, il est marqué `ambigu` et
+aucun lien ne lui est attribué. Un identifiant RNSR sans ROR direct n'est pas
+attribué automatiquement. La résolution d'un seul identifiant ne démontre
+pas que tous les autres identifiants du déposant sont corrects. Le contrôle
+d'ambiguïté compare les résultats de la règle commune, qui applique déjà ses
+propres priorités aux identifiants ayant plusieurs correspondances Paysage.
+
+Les tutelles RNSR et, si disponibles, celles de la lignée OpenAlex sont
+distinctes du lien direct. Elles représentent un rattachement analytique,
+pas une propriété juridique du brevet. L'absence complète de lignée est
+indiquée dans les métadonnées ; une lignée partielle provoque une erreur.
+Les liens sont conservés par déposant source : les familles sans identifiant
+et les doublons doivent être exclus ou dédoublonnés avant tout comptage.
+Ce traitement est exploratoire : il ne publie aucun indicateur.
+
+Contrôle du 1er décembre sur l'export du 10 juin et les référentiels Paysage et
+scanR alors disponibles, sans lignée OpenAlex : 96 952 occurrences de
+déposants sont rattachées, 31 829 ambiguës et 216 691 non résolues ; 112 164
+ont un type non éligible. Ces occurrences ne sont pas des déposants distincts.
+Les liens couvrent 75 377 familles distinctes, y compris celles d'entreprises :
+ce n'est ni un nombre de brevets de l'ESR ni un indicateur publiable.
+
+#### Calcul local RSI / NOAI
+
+L'étape facultative enchaîne la normalisation, le rattachement commun,
+l'extraction complémentaire du snapshot OpenAlex et le calcul :
+
+```python
+from project.server.main.brevet import compute_brevets
+
+resultat = compute_brevets(data_dir=snapshot_openalex)
+```
+
+L'URL de l'export est configurée par `PATENTS_SCANR_URL` et sa copie locale
+est conservée dans `PATENTS_DIR` (téléchargement seulement si elle n'existe pas).
+La fonction ne prend ni chemin d'export ni dossier de sortie. Les résultats
+sont écrits dans `<DATA_DIR>/innovation/brevets/indicateurs` ; les fichiers
+existants de même nom sont remplacés après calcul, comme les sorties startups.
+Le snapshot doit contenir `works_manifest.json` et le mapping `panel_erc` ;
+les fichiers du manifest doivent être accessibles. L'extraction relit **tous**
+les fichiers de works, sans limite d'ancienneté des publications. Les référentiels
+de rattachement Athena sont requis. Une extraction par fichier déjà complète
+est reprise, seulement si les empreintes des entrées correspondent. Le dossier
+La normalisation et le rattachement existants ne sont réutilisés qu'avec des
+entrées identiques ; changer l'export ou les référentiels exige de supprimer
+ou archiver les intermédiaires brevets du dossier de snapshot avant de relancer.
+Les anciennes sorties de rattachement sans empreintes sont à recalculer.
+La sortie est locale : elle n'est pas encore publiée dans MongoDB ni consommée
+par tableaux.
+
+L'étape est également disponible via le pipeline ou `/compute` :
+
+```python
+from project.server.main.pipeline import run
+run(steps=["brevets"], data_dir=snapshot_openalex)
+```
+
+Les fichiers produits sous `innovation/brevets/indicateurs` sont :
+
+- `brevets_science.parquet` : familles, familles avec DOI et DOI distincts,
+  taux science, intensité et RSI par entité, année de dépôt et sous-classe CPC
+  ou toutes CPC ;
+- `brevets_oa.parquet` : couverture DOI, nombre de DOI OA et NOAI par entité
+  et année de dépôt ;
+- `brevets_oa_detail.parquet` : effectifs par année de publication et panel ERC,
+  avec leur référence mondiale ;
+- `brevets_reference_oa.parquet` et `brevets_meta.json` : référence mondiale,
+  provenance, méthode et contrôles.
+
+La France comprend les familles ayant au moins un déposant situé en France ou
+outre-mer ; seuls les déposants rattachés de ces familles contribuent aux
+entités. L'année est celle de la date de dépôt minimale valide des membres,
+**pas** une date de priorité. Les familles sans date sont exclues et comptées
+dans les contrôles. Chaque famille compte une fois par entité et catégorie ;
+les catégories CPC ou entités ne sont pas additives. Les liens scanR sont
+utilisés tels quels, y compris les valeurs non reconnues comme DOI valides ;
+leur nature exacte comme citations reste à confirmer.
+
+Le taux science est le nombre de familles avec DOI divisé par le nombre de
+familles ; l'intensité est le nombre de DOI distincts divisé par le nombre de
+familles avec DOI. Le RSI est le taux science de la catégorie divisé par le
+taux de l'ensemble France pour la même année. Le NOAI normalise chaque DOI OA
+par la proportion mondiale OA des articles et reviews OpenAlex non rétractés
+et non paratextes de la même année de publication et du même panel ERC, puis
+divise la somme par le nombre de DOI éligibles. Seuls les DOI associés à un
+work non ambigu, avec année, panel et statut OA connu sont éligibles ; la
+référence utilise les statuts OA connus. Une référence nulle ou absente rend
+le NOAI indisponible. Les résultats restent provisoires : aucun seuil minimal
+n'est fixé et la couverture ainsi que la nature des liens doivent être validées.
+Les ratios sont fournis pour l'examen local, pas pour publication ; ne pas
+moyenner les années pour obtenir une période pluriannuelle, car un DOI peut
+apparaître dans plusieurs années.
+
 ### 5.2 Projets européens et recherche partenariale
 
 | ID               | Indicateur et calcul                                                                                                              | Statut                                                                                                              |
@@ -604,7 +789,7 @@ tous les modules dès le premier lot.
 | idem                          | Résoudre les structures avec la règle commune et contrôler les non-rattachés                                                               | Startups + référentiels → ROR de rattachement et non-rattachés                                       |
 | idem                          | `compute_startups()` : créations annuelles et contrôles ; autres mesures conditionnelles                                                   | Liens dédoublonnés → effectifs et métadonnées                                                       |
 | `horizon_pilier2.py`          | `compute_horizon_pilier2()` : exploiter `lire_horizon`, `participations`, `rattacher_structures`, filtrer lauréats Pilier 2 et dédoublonner | Données Horizon + référentiels → projets, liens et PRJ-01 ; éventuel PRJ-02 séparé                  |
-| `brevets.py`                  | `lire_brevets()`, `normaliser_familles()`, `rattacher_deposants()`, `compute_brevets()`                                                     | Export qualifié → familles, documents, déposants, liens et BRE-01/04 ; dates manquantes en contrôle |
+| `brevet.py`                   | `compute_brevets()` : téléchargement scanR, normalisation, rattachement, extraction OpenAlex et calcul local RSI/NOAI                       | Export scanR et snapshot OpenAlex → effectifs, indices provisoires et contrôles locaux |
 | `copublications_entreprises.py` | `apparier_publications()`, `classifier_organisations()`, `compute_copublications_entreprises()`                                             | Publications + affiliations d'auteurs → copublications entreprise-recherche, appariements et couverture ; mentions en remerciements restent une mesure secondaire séparée |
 | À définir par sujet           | `classer_objets()` et `controler_classement()` **uniquement après validation de méthode**                                                   | Objets + mapping/modèle versionné → un panel ou null, score, diagnostics                            |
 
@@ -700,11 +885,13 @@ La jointure BPI est comprise dans le calcul : les startups sans correspondance
 conservent des secteurs non renseignés et `is_deeptech` null. Les agrégats
 sont dans `startups` et leurs contrôles dans `startups_meta.bpi`. Le contrat et
 les précautions de millésime sont décrits dans [le contrat](../CONTRAT_DONNEES.md).
-Le profil ajoute les répartitions par secteur et statut deeptech BPI
-(`INN-STU-05`) et les créations avec un incubateur public renseigné
-(`INN-STU-04`). Ces vues sont descriptives : le secteur est celui de
-l'instantané BPI, l'accompagnement n'est pas daté et un champ incubateur
-vide ne démontre pas son absence. L'API de profil exige les agrégats
+Le profil présente les répartitions par secteur économique et, pour un secteur
+sélectionné, par `secteur_deeptech` parmi les startups avec `is_deeptech=true`
+(`INN-STU-05`). Ces vues sont descriptives : la classification provient de
+l'instantané BPI, pas nécessairement de l'année de création. Le champ
+incubateur public renseigné n'est pas affiché comme indicateur d'innovation :
+il ne mesure ni l'innovation ni l'effet d'un accompagnement, et son absence
+n'établit pas l'absence d'accompagnement. L'API de profil exige les agrégats
 actualisés ; le calcul, la publication et l'activation doivent être exécutés
 avant leur utilisation.
 

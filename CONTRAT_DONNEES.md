@@ -365,10 +365,114 @@ effectifs dans les métadonnées pour détecter un calcul interrompu ou obsolèt
 Migration : régénérer puis publier et activer ensemble `startups`,
 `startups_meta` et `entites`, et déployer les routes Tableaux adaptées. Les
 anciennes collections ne sont plus alimentées ; un retour arrière nécessite
-les anciennes routes et versions. L'API `startups/profil` fournit les
-répartitions par secteur et statut deeptech sur la période de création, ainsi
-que les effectifs annuels avec incubateur public renseigné. La classification
+les anciennes routes et versions. L'API `startups/profil` fournit la répartition
+par secteur économique et, pour le secteur sélectionné, la répartition par
+`secteur_deeptech` parmi les startups avec `is_deeptech=true`, sur la période
+de création et le périmètre d'entité choisis. Le champ d'incubateur public
+renseigné n'est pas utilisé comme indicateur d'innovation. La classification
 BPI est celle du millésime observé, pas celle des années de création.
+
+### Brevets science–brevet
+
+`compute_brevets()` produit actuellement ces agrégats localement sous
+`innovation/brevets/indicateurs/`. Quand ce dossier contient les sorties
+complètes, `publish()` ajoute les collections ci-dessous à `manifest.json` et
+écrit les fichiers JSONL/Parquet prévus ; `publish_mongo()` peut ensuite les
+charger selon la convention de versionnement habituelle. Les documents
+individuels de brevets, déposants et publications ne sont pas publiés. Les
+collections de brevets n'apparaissent pas si le calcul n'a pas été effectué.
+
+#### `brevets_science` — RSI et indicateurs de liaison science–brevet
+
+Une ligne par entité × année de dépôt × sous-classe CPC ; `cpc_code = null`
+représente toutes les sous-classes CPC. Une famille multiclassée apparaît une
+fois dans chaque sous-classe correspondante. Ne pas additionner les CPC ou les
+entités pour obtenir un total.
+
+| Champ | Type | Contenu |
+|---|---|---|
+| `entite_id`, `entite_type` | texte | Clé d'entité commune ; `pays` / `FR` ou `etablissement` / ROR court |
+| `annee` | entier | Année de dépôt minimale valide observée parmi les membres de la famille ; ce n'est pas l'année de priorité |
+| `cpc_code` | texte ou null | Sous-classe CPC ; null pour le total toutes CPC |
+| `perimetre` | texte | `toutes_cpc` ou `sous_classe_cpc` |
+| `nb_familles` | entier | Familles distinctes de l'entité dans ce grain |
+| `nb_familles_avec_science` | entier | Familles avec au moins un lien scanR vers une publication |
+| `nb_dois` | entier | DOI distincts liés à ces familles ; les liens scanR sont utilisés tels quels |
+| `taux_science` | nombre ou null | `nb_familles_avec_science / nb_familles` |
+| `intensite_npr` | nombre ou null | `nb_dois / nb_familles_avec_science` |
+| `rsi` | nombre ou null | Taux science de l'entité ou CPC rapporté au taux de l'ensemble France de la même année |
+| `nb_familles_reference` | entier | Familles du périmètre France de référence pour l'année |
+| `nb_familles_avec_science_reference` | entier | Familles avec lien science dans ce périmètre France |
+| `statut` | texte | `provisoire` ; période récente et seuils de publication restent à valider |
+
+#### `brevets_oa` — synthèse annuelle du NOAI
+
+Une ligne par entité × année de dépôt, toutes CPC. Les DOI non appariés ou
+ambigus, sans panel, année de publication ou statut OA connu ne contribuent pas
+au NOAI.
+
+| Champ | Type | Contenu |
+|---|---|---|
+| `entite_id`, `entite_type` | texte | Clé d'entité commune |
+| `annee` | entier | Année de dépôt |
+| `nb_dois` | entier | DOI distincts liés aux familles de l'entité |
+| `nb_dois_apparies` | entier | DOI avec correspondance OpenAlex non ambiguë |
+| `nb_dois_classes_oa_connu` | entier | DOI appariés, classés et avec statut OA connu |
+| `nb_dois_oa` | entier | Parmi les DOI éligibles, ceux en accès ouvert |
+| `noai` | nombre ou null | Indice normalisé par la part mondiale OA de chaque année de publication et panel ERC |
+| `statut` | texte | `provisoire` ou `indisponible` si le NOAI ne peut pas être calculé |
+
+#### `brevets_oa_detail` — détail du NOAI
+
+Une ligne par entité × année de dépôt × année de publication × panel ERC.
+Seuls les DOI appariés, classés et de statut OA connu sont présents.
+
+| Champ | Type | Contenu |
+|---|---|---|
+| `entite_id`, `entite_type` | texte | Clé d'entité commune |
+| `annee` | entier | Année de dépôt |
+| `annee_publication` | entier | Année de publication OpenAlex |
+| `discipline_code` | texte | Panel ERC du topic OpenAlex |
+| `nb_dois` | entier | DOI éligibles dans la cellule |
+| `nb_dois_oa` | entier | DOI éligibles en accès ouvert |
+| `reference_nb_total` | entier ou null | Publications mondiales avec statut OA connu dans la cellule de référence |
+| `reference_nb_oa` | entier ou null | Publications mondiales OA dans cette cellule |
+| `noai_discipline` | nombre ou null | NOAI non agrégé pour ce panel et cette année de publication |
+
+#### `brevets_reference_oa` — dénominateurs mondiaux OA
+
+Une ligne par année de publication × panel ERC. Référence calculée sur les
+articles et revues OpenAlex non rétractés et non paratextes.
+
+| Champ | Type | Contenu |
+|---|---|---|
+| `annee_publication` | entier | Année OpenAlex |
+| `discipline_code` | texte | Panel ERC |
+| `nb_total` | entier | Publications mondiales retenues |
+| `nb_statut_connu` | entier | Publications avec statut OA connu |
+| `nb_oa` | entier | Publications en accès ouvert parmi celles au statut connu |
+
+#### `brevets_meta` — provenance et contrôles
+
+Un document par version publiée. Reprend les champs `source_scanr`,
+`openalex`, `controles` et `methode` du fichier local `brevets_meta.json` :
+empreintes et provenance des entrées, snapshot OpenAlex, contrôles de couverture
+et limites méthodologiques. Ne pas publier les tables individuelles internes
+(`brevets_familles`, `brevets_documents`, `brevets_membres`, `brevets_acteurs`,
+`brevets_liens_publications`, résolutions de déposants et appariements DOI).
+
+Les familles françaises sont définies par la présence d'au moins un déposant
+français ou d'outre-mer ; seuls les déposants rattachés de ces familles
+contribuent aux établissements. Les tutelles constituent un rattachement
+analytique, non une preuve de propriété du brevet. Les ratios sont provisoires ;
+ne pas moyenner les années pour établir un résultat pluriannuel.
+
+Les ROR utilisés par ces collections sont ajoutés à `entites` s'ils en sont
+absents, avec le nom OpenAlex ou le ROR comme repli. Ils restent hors du
+sélecteur commun s'ils ne sont pas déjà retenus par la bibliométrie. Pour
+activer un onglet brevets dans tableaux, il faudra encore développer les routes
+et l'interface correspondantes, puis activer ensemble les cinq collections
+brevets et `entites`.
 
 
 ### `prix_laureats` — un document par lauréat
@@ -703,4 +807,5 @@ db.prix_effectifs_<version>.aggregate([
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |
 | Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                                        |
+| Innovation : brevets  | `brevet.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/brevets_*.parquet`, `brevets_meta.json` ; publication facultative des collections `brevets_*` et mise à jour de `entites` |
 | 7                     | `publish.publish()` puis `publish.publish_mongo()`                                                                                   | `publication/panel_erc/*.jsonl.gz` puis MongoDB                                                                                                                                          |
