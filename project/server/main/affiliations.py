@@ -45,7 +45,7 @@ Rattachement des participations (projets ERC, ANR, prix...) aux établissements 
                              entite_id = ROR de l'établissement : la vue de l'établissement seul
                              (entite_type = etablissement) ne change pas.
 
-Utilisé par erc.py, prix.py, anr.py, startups.py, brevet.py.
+Utilisé par erc.py, prix.py, anr.py, startups.py, brevets.py.
 """
 
 import re

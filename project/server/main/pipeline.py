@@ -105,7 +105,7 @@ from .publications_auteurs import extraire_publications
 from .publish import publish
 from .referentiel import build_referentiel
 from .startups import compute_startups
-from .brevet import compute_brevets
+from .brevets import compute_brevets
 from .top10_citations import compute_top10
 from .top_journals import compute_top_journals, top_journals_from_review
 from .viviers import compute_viviers

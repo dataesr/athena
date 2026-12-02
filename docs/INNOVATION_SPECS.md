@@ -414,7 +414,7 @@ Un export officiel existe à
 droits). Après téléchargement complet dans un emplacement de travail :
 
 ```python
-from project.server.main.brevet import diagnostiquer_export
+from project.server.main.brevets import diagnostiquer_export
 
 diagnostic = diagnostiquer_export(chemin_export)
 ```
@@ -442,7 +442,7 @@ Ces chiffres ne valent que pour cet export et ne qualifient pas les liens.
 Avec les dépendances Python d'Athena installées, sur une copie complète :
 
 ```python
-from project.server.main.brevet import normaliser_export
+from project.server.main.brevets import normaliser_export
 
 normaliser_export(chemin_export, dossier_normalise)
 ```
@@ -475,7 +475,7 @@ Construire au préalable les référentiels Paysage et de tutelles scanR avec le
 étapes Athena existantes, puis utiliser les sorties normalisées :
 
 ```python
-from project.server.main.brevet import rattacher_deposants
+from project.server.main.brevets import rattacher_deposants
 
 rattacher_deposants(dossier_normalise, dossier_sortie, referentiel, snapshot_openalex)
 ```
@@ -519,7 +519,7 @@ L'étape facultative enchaîne la normalisation, le rattachement commun,
 l'extraction complémentaire du snapshot OpenAlex et le calcul :
 
 ```python
-from project.server.main.brevet import compute_brevets
+from project.server.main.brevets import compute_brevets
 
 resultat = compute_brevets(data_dir=snapshot_openalex)
 ```
@@ -769,7 +769,7 @@ tous les modules dès le premier lot.
 | idem                          | Résoudre les structures avec la règle commune et contrôler les non-rattachés                                                               | Startups + référentiels → ROR de rattachement et non-rattachés                                       |
 | idem                          | `compute_startups()` : créations annuelles et contrôles ; autres mesures conditionnelles                                                   | Liens dédoublonnés → effectifs et métadonnées                                                       |
 | `horizon_pilier2.py`          | `compute_horizon_pilier2()` : exploiter `lire_horizon`, `participations`, `rattacher_structures`, filtrer lauréats Pilier 2 et dédoublonner | Données Horizon + référentiels → projets, liens et PRJ-01 ; éventuel PRJ-02 séparé                  |
-| `brevet.py`                   | `compute_brevets()` : téléchargement scanR, normalisation, rattachement, extraction OpenAlex et calcul local RSI/NOAI                       | Export scanR et snapshot OpenAlex → effectifs, indices provisoires et contrôles locaux |
+| `brevets.py`                  | `compute_brevets()` : téléchargement scanR, normalisation, rattachement, extraction OpenAlex et calcul local RSI/NOAI                       | Export scanR et snapshot OpenAlex → effectifs, indices provisoires et contrôles locaux |
 | `copublications_entreprises.py` | `apparier_publications()`, `classifier_organisations()`, `compute_copublications_entreprises()`                                             | Publications + affiliations d'auteurs → copublications entreprise-recherche, appariements et couverture ; mentions en remerciements restent une mesure secondaire séparée |
 | À définir par sujet           | `classer_objets()` et `controler_classement()` **uniquement après validation de méthode**                                                   | Objets + mapping/modèle versionné → un panel ou null, score, diagnostics                            |
 

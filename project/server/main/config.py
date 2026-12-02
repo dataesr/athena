@@ -563,7 +563,7 @@ ANR_SEUIL_ANNEE_COMPLETE = 0.75
 # partenaire non identifié y est classé categorie = entreprise (categorie_source = regle_instrument)
 ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE = ("LABCOM", "LABCOM_CONSOLIDATION")
 
-# --- Brevets scanR (brevet.py) -----------------------------------------------------------
+# --- Brevets scanR (brevets.py) ----------------------------------------------------------
 PATENTS_SCANR_URL = "https://scanr-data.s3.gra.io.cloud.ovh.net/production/patents_denormalized.jsonl.gz"
 PATENTS_DIR = f"{DATA_ROOT}/brevets_scanr"  # copie locale partagée entre snapshots OpenAlex
 
