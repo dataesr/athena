@@ -443,6 +443,47 @@ ABOUTNESS_DIR = f"{DATA_ROOT}/aboutness"   # cache des textes déjà classés (j
 ANR_DIR = f"{DATA_DIR}/anr"
 ANR_TYPES = ("ANR",)               # types scanR ; "PIA ANR" : investissements d'avenir opérés par l'ANR
 ANR_RATTACHEMENT_LIGNEE = True     # un projet compte aussi pour les tutelles OpenAlex (comme les articles)
+# Instrument d'un projet (instrument_code) : champ « instrument » de scanR quand il est renseigné
+# (appel générique depuis 2014 : PRC, JCJC, PRCE, PRCI, PRME ; code avant « - »), sinon l'appel
+# (action scanR) normalisé par cette table (code -> appels), sinon l'appel tel quel. Un appel
+# générique sans instrument (AAPG2026 aujourd'hui) devient AAPG.
+ANR_INSTRUMENTS_ALIAS = {
+    "LABCOM": ["LabCom", "LABCOM"],
+    "LABCOM_CONSOLIDATION": ["LabCom Consolidation"],
+    "CHIN": ["CHIN"],                                    # chaires industrielles
+    "JCJC": ["JCJC", "JC"],
+    "BLANC": ["BLANC", "Blanc", "Blanc 2013"],           # programme blanc (avant l'AAPG)
+    "AAPG": ["Appel à projets générique"],               # AAPG sans instrument renseigné
+}
+ANR_INSTRUMENTS_LIBELLES = {
+    "AAPG": "Appel à projets générique (instrument non renseigné)",
+    "LABCOM": "LabCom - Laboratoires communs organisme de recherche - PME/ETI",
+    "LABCOM_CONSOLIDATION": "LabCom Consolidation",
+    "CHIN": "Chaires industrielles",
+    "BLANC": "Programme blanc",
+}
+# Groupes d'instruments (filtres du tableau ; un instrument absent est dans « autres »).
+# partenariat_entreprise : indicateurs d'innovation (LabCom, PRCE, chaires industrielles).
+ANR_GROUPES_INSTRUMENTS = {
+    "generique": ["PRC", "JCJC", "PRME", "AAPG", "BLANC"],
+    "partenariat_entreprise": ["PRCE", "LABCOM", "LABCOM_CONSOLIDATION", "CHIN"],
+    "international": ["PRCI"],
+}
+ANR_GROUPES_LIBELLES = {
+    "generique": "Appel à projets générique et programme blanc",
+    "partenariat_entreprise": "Partenariat avec les entreprises (LabCom, PRCE, chaires industrielles)",
+    "international": "Collaboration internationale (PRCI)",
+    "autres": "Autres appels",
+}
+ANR_GROUPE_DEFAUT = None           # None = tous les instruments par défaut
+# Années provisoires (résultats des appels publiés au fil de l'eau) : liste imposée, ou None =
+# règle automatique : parmi les deux dernières années, celles qui ont moins de
+# ANR_SEUIL_ANNEE_COMPLETE fois la médiane des projets des 5 années précédentes
+ANR_ANNEES_PROVISOIRES = None
+ANR_SEUIL_ANNEE_COMPLETE = 0.75
+# Instruments dont le partenaire non coordinateur est par construction une entreprise : un
+# partenaire non identifié y est classé categorie = entreprise (categorie_source = regle_instrument)
+ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE = ("LABCOM", "LABCOM_CONSOLIDATION")
 
 # --- Brevets scanR (brevet.py) -----------------------------------------------------------
 PATENTS_SCANR_URL = "https://scanr-data.s3.gra.io.cloud.ovh.net/production/patents_denormalized.jsonl.gz"

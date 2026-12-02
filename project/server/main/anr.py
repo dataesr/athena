@@ -1,8 +1,11 @@
 """
 anr.py
 ======
-Projets ANR par établissement, pays, année, panel ERC et action (instrument ANR), tables
-anr_* distinctes des bourses ERC (erc_*) et de la bibliométrie (biblio_*).
+Projets ANR par établissement, pays, année d'appel, panel ERC et instrument, tables anr_*
+distinctes des bourses ERC (erc_*) et de la bibliométrie (biblio_*). Mêmes clés (entite_id,
+discipline_code) et mêmes noms d'effectifs que l'ERC (nb_laureats...), pour que les candidatures,
+quand elles seront disponibles, s'ajoutent au même grain (nb_candidatures,
+nb_candidatures_retenues) sans rien renommer.
 
 Source
 ------
@@ -10,18 +13,32 @@ Source
   types ANR_TYPES : projets financés (lauréats). Les candidatures ANR ne sont pas encore
   disponibles ; elles prendront le même chemin (panel par aboutness, mêmes affiliations).
   Les affiliations sont déjà traitées en amont par scanR-backend : participant_id est un RNSR
-  (laboratoire) ou un identifiant Paysage ; les partenaires non identifiés
-  (participant_to_identify, souvent des entreprises) n'ont pas d'identifiant.
+  (laboratoire), un identifiant Paysage ou un identifiant scanR d'entreprise ; les partenaires
+  non identifiés (participant_to_identify, souvent des entreprises) n'ont que leur nom.
 
 Règles (communes avec l'ERC et les prix)
 ---------------------------------------
+  Année : annee_appel = année de l'appel (year de scanR, identique à l'année de l'identifiant
+    ANR-AA-…).
+  Instrument : instrument_code = instrument de scanR (appel générique depuis 2014 : PRC, JCJC,
+    PRCE, PRCI, PRME), sinon l'appel (action de scanR) normalisé par ANR_INSTRUMENTS_ALIAS
+    (LabCom, LABCOM -> LABCOM ; JC -> JCJC...), sinon l'appel tel quel ; AAPGAAAA sans
+    instrument -> AAPG. appel_code garde l'appel d'origine. groupe_instrument :
+    ANR_GROUPES_INSTRUMENTS (generique, partenariat_entreprise, international), sinon autres.
   Établissement : affiliations.rattacher_structures sur participant_id : la structure (Paysage
     -> successeur -> ROR) et, pour un laboratoire RNSR, TOUTES ses tutelles (relation
     « établissement tutelle » du référentiel scanR, pas les « établissements participants »),
     puis, si ANR_RATTACHEMENT_LIGNEE, les tutelles OpenAlex (lignée du snapshot).
-    TOUS les partenaires comptent ; le rôle de coordinateur est gardé (nb_projets_coordination)
+    TOUS les partenaires comptent ; le rôle de coordinateur est gardé (nb_laureats_coordination)
     mais n'est pas le comptage par défaut.
-  Pays : pays de la structure (mainAddress.iso3 de scanR), outre-mer sous FR.
+  Pays : pays de la structure (mainAddress.iso3 de scanR), outre-mer sous FR. Un partenaire sans
+    pays (non identifié dans scanR) compte pour FR : l'ANR est un financeur national, et FR
+    compte ainsi tous les projets.
+  Catégorie du partenaire : entreprise (scanR : « Secteur privé »), public (« Structure de
+    recherche », « Secteur public »), sinon inconnu ; dans les instruments
+    ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE (LabCom), le partenaire non coordinateur non identifié
+    est l'entreprise du laboratoire commun (categorie_source = regle_instrument). siren : vide tant
+    que les entreprises n'ont pas d'identifiant (la structure de la table ne changera pas).
   Panel ERC : topic du titre + résumé par aboutness (aboutness.py, avec cache) pour TOUS les
     projets, pour que lauréats et candidatures (à venir) soient classés de la même façon ; topic ->
     panel par la table de l'étape 3 (disciplines.ajouter_disciplines), comme les articles.
@@ -31,29 +48,36 @@ Règles (communes avec l'ERC et les prix)
     participation, project_budgetTotal / project_budgetFinanced par projet) ; à défaut (partenaire
     ou projet sans participation identifiée dans scanR), ceux de la base des projets (mêmes valeurs
     quand les deux existent ; alerte sinon). source_montant = scanr_participations | scanr_projets.
-    montant_participations d'une entité n'est PAS additif entre entités : une participation compte
+    montant_laureats d'une entité n'est PAS additif entre entités : une participation compte
     en entier pour sa structure, chacune de ses tutelles et leur lignée.
   Comptage entier : un projet compte 1 pour chaque entité présente.
 
 Sorties (dans ANR_DIR = <DATA_DIR>/anr/)
 ---------------------------------------
-  anr_projets.parquet          une ligne par projet : projet_id, type, annee, action_code,
-                               action_libelle, budget_total, budget_finance, source_montant,
-                               topic_id, topic_source,
+  anr_effectifs.parquet        (publiée) entite_type (pays | etablissement) x entite_id x
+                               annee_appel x discipline_code x instrument_code : nb_laureats,
+                               nb_laureats_coordination, nb_participations_laureates,
+                               montant_laureats
+  anr_projets.parquet          (publiée) une ligne par projet : projet_id, acronyme, titre,
+                               statut (laureat), annee_appel, appel_code, instrument_code,
+                               groupe_instrument, comite_code, budget_total, budget_finance,
+                               source_montant, topic_id, topic_score, topic_source,
                                discipline_code, domaine_code, doute, nb_participations,
-                               nb_participations_rattachees
-  anr_participations.parquet   une ligne par participation : projet_id, participation_id, role,
-                               coordinateur, participant_id, type_identifiant, nom, pays_code,
-                               montant, source_montant, ror, nb_tutelles_rnsr
-  anr_effectifs.parquet        entite_type (pays | etablissement) x entite_id x annee x
-                               discipline_code x action_code : nb_projets,
-                               nb_projets_coordination, nb_participations, montant_participations
-  anr_entites.parquet          entités présentes : entite_id, entite_type, nom, pays_code, nb_projets
+                               nb_participations_rattachees, nb_partenaires_entreprises,
+                               entites (ROR et pays pour lesquels le projet compte),
+                               partenaires (liste : participation_id, nom, role, coordinateur,
+                               participant_id, type_identifiant, categorie, categorie_source,
+                               siren, ror, pays_code, montant, rattachee)
+  anr_participations.parquet   une ligne par participation (mêmes champs que partenaires, plus
+                               projet_id, source_montant, nb_tutelles_rnsr)
+  anr_entites.parquet          entités présentes : entite_id, entite_type, nom, pays_code,
+                               nb_laureats (sert à compléter la collection « entites »)
   anr_non_rattaches.csv        participations sans établissement (à identifier dans scanR)
   anr_controle_scanr.csv       participations dont les participants (structure + tutelles) diffèrent
                                des participations de scanR, qui font foi (controle_scanr.py ; alerte
                                au-delà de SCANR_SEUIL_ALERTE)
-  anr_meta.json                source, paramètres, couverture (panel, rattachement), méthode
+  anr_meta.json                (publiée) source, années (dont provisoires), instruments et groupes,
+                               couverture (panel, rattachement), contrôles, méthode
 
 Exemple :
     from project.server.main.anr import compute_anr
@@ -62,6 +86,7 @@ Exemple :
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 import duckdb
@@ -69,13 +94,22 @@ import pandas as pd
 
 from .affiliations import lignes_entites, rattacher_structures, tutelles_ror
 from .common import pays_entite
-from .config import (ANR_DIR, ANR_RATTACHEMENT_LIGNEE, ANR_TYPES, DATA_DIR,
-                     NOMENCLATURE_DISCIPLINAIRE, PROJETS_DIR, REFERENTIEL_DIR)
+from .config import (ANR_ANNEES_PROVISOIRES, ANR_DIR, ANR_GROUPE_DEFAUT, ANR_GROUPES_INSTRUMENTS,
+                     ANR_GROUPES_LIBELLES, ANR_INSTRUMENTS_ALIAS, ANR_INSTRUMENTS_LIBELLES,
+                     ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE, ANR_RATTACHEMENT_LIGNEE,
+                     ANR_SEUIL_ANNEE_COMPLETE, ANR_TYPES, DATA_DIR, NOMENCLATURE_DISCIPLINAIRE,
+                     PROJETS_DIR, REFERENTIEL_DIR)
 from .controle_scanr import appliquer_montants_scanr, controler_participants
 from .disciplines import ajouter_disciplines
 from .horizon import pays_iso2
 from .projets_scanr import _iter_scanr, download_scanr
 from .programmes import effectifs_projets, nommer_entites, non_rattaches
+
+EFFECTIFS = ["nb_laureats", "nb_laureats_coordination", "nb_participations_laureates", "montant_laureats"]
+# kind de la structure scanR -> categorie du partenaire
+CATEGORIES_SCANR = {"Secteur privé": "entreprise", "Structure de recherche": "public", "Secteur public": "public"}
+CHAMPS_PARTENAIRES = ["participation_id", "nom", "role", "coordinateur", "participant_id", "type_identifiant",
+                      "categorie", "categorie_source", "siren", "ror", "pays_code", "montant", "rattachee"]
 
 
 def _json(v):
@@ -99,6 +133,47 @@ def _langue(v, ordre=("en", "fr", "default")):
     return str(v) if v else None
 
 
+def _categorie_scanr(kind) -> str:
+    for k in (kind if isinstance(kind, list) else [kind]):
+        if k in CATEGORIES_SCANR:
+            return CATEGORIES_SCANR[k]
+    return None
+
+
+# --- Instruments --------------------------------------------------------------------------
+
+_ALIAS = {a.upper(): code for code, appels in ANR_INSTRUMENTS_ALIAS.items() for a in appels}
+_GROUPES = {i: g for g, instr in ANR_GROUPES_INSTRUMENTS.items() for i in instr}
+
+
+def instrument_anr(instrument_scanr, appel, alias: dict = None) -> str:
+    """instrument_code : instrument de scanR (code avant « - »), sinon appel normalisé
+    (ANR_INSTRUMENTS_ALIAS ; AAPGAAAA -> AAPG), sinon l'appel tel quel (INCONNU si vide)."""
+    alias = _ALIAS if alias is None else alias
+    if isinstance(instrument_scanr, str) and instrument_scanr.strip():
+        return instrument_scanr.split(" - ")[0].strip()
+    if not isinstance(appel, str) or not appel.strip():
+        return "INCONNU"
+    a = appel.strip()
+    if re.fullmatch(r"AAPG\s*\d{4}", a, re.I):
+        return "AAPG"
+    return alias.get(a.upper(), a)
+
+
+def groupe_instrument(code: str, groupes: dict = None) -> str:
+    return (_GROUPES if groupes is None else groupes).get(code, "autres")
+
+
+def libelle_instrument(code: str, instrument_scanr) -> str:
+    if code in ANR_INSTRUMENTS_LIBELLES:
+        return ANR_INSTRUMENTS_LIBELLES[code]
+    if isinstance(instrument_scanr, str) and instrument_scanr.strip():
+        return instrument_scanr.strip()
+    return code
+
+
+# --- Lecture ------------------------------------------------------------------------------
+
 def lire_anr(f_scanr: Path, types=ANR_TYPES) -> tuple:
     """(projets, participations) des projets scanR des types demandés."""
     projets, parts = [], []
@@ -107,12 +182,17 @@ def lire_anr(f_scanr: Path, types=ANR_TYPES) -> tuple:
             continue
         pid = str(p.get("id"))
         action = _json(p.get("action")) or {}
+        appel = action.get("id") if isinstance(action, dict) else None
+        instr = p.get("instrument") if isinstance(p.get("instrument"), str) else None
+        code = instrument_anr(instr, appel)
         projets.append({
             "projet_id": pid, "type": p.get("type"),
-            "annee": int(p["year"]) if p.get("year") else None,
-            "action_code": action.get("id") if isinstance(action, dict) else None,
-            "action_libelle": _langue(action.get("label")) if isinstance(action, dict) else None,
+            "annee_appel": int(p["year"]) if p.get("year") else None,
+            "appel_code": appel, "instrument_scanr": instr, "instrument_code": code,
+            "groupe_instrument": groupe_instrument(code),
+            "comite_code": p.get("code_aap_comites") if isinstance(p.get("code_aap_comites"), str) else None,
             "budget_total": p.get("budgetTotal"), "budget_finance": p.get("budgetFinanced"),
+            "acronyme": _langue(p.get("acronym")),
             "titre": _langue(p.get("label")), "resume": _langue(p.get("description")),
         })
         for k, q in enumerate(_json(p.get("participants")) or []):
@@ -125,9 +205,14 @@ def lire_anr(f_scanr: Path, types=ANR_TYPES) -> tuple:
             # identifiant du participant : structure.id, comme scanR (participations), à défaut
             # participant_id (SIRET, UAI... non résolus par scanR)
             ident = st.get("id") or q.get("participant_id")
+            coord = q.get("role") == "coordinator"
+            cat = _categorie_scanr(st.get("kind"))
+            cat_src = "scanr" if cat else None
+            if cat is None and not st.get("id") and not coord and code in ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE:
+                cat, cat_src = "entreprise", "regle_instrument"
             parts.append({
                 "projet_id": pid, "participation_id": q.get("id") or f"{pid}-{k}",
-                "role": q.get("role"), "coordinateur": q.get("role") == "coordinator",
+                "role": q.get("role"), "coordinateur": coord,
                 "entities_id": ident, "rnsr": ident, "identifie_scanr": bool(st.get("id")),
                 # tutelles de la structure dans scanR (« établissement tutelle » seulement), comme
                 # les participations de scanR ; None si structure non identifiée
@@ -137,6 +222,7 @@ def lire_anr(f_scanr: Path, types=ANR_TYPES) -> tuple:
                 "entities_name": nom,
                 "pays_code": pays_iso2(adr.get("iso3")) if isinstance(adr, dict) else None,
                 "montant": q.get("funding"),
+                "categorie": cat or "inconnu", "categorie_source": cat_src,
             })
     return pd.DataFrame(projets), pd.DataFrame(parts)
 
@@ -152,9 +238,94 @@ def panels_projets(projets: pd.DataFrame, nomenclature: str, data_dir: str, verb
     return ajouter_disciplines(out, nomenclature, data_dir), dict(r.attrs)
 
 
+# --- Méta ---------------------------------------------------------------------------------
+
+def annees_provisoires(projets: pd.DataFrame, seuil: float = ANR_SEUIL_ANNEE_COMPLETE,
+                       imposees=ANR_ANNEES_PROVISOIRES) -> tuple:
+    """(années provisoires, motif par année). Liste imposée si `imposees` n'est pas None ; sinon,
+    parmi les deux dernières années, celles qui ont moins de `seuil` fois la médiane des projets
+    des 5 années précédentes (résultats des appels publiés au fil de l'eau)."""
+    if imposees is not None:
+        return sorted(int(a) for a in imposees), {int(a): "liste imposée (config)" for a in imposees}
+    n = projets.groupby("annee_appel")["projet_id"].nunique().sort_index()
+    motifs = {}
+    for a in list(n.index)[-2:]:
+        avant = n[(n.index < a) & (n.index >= a - 5)]
+        if len(avant) and n[a] < seuil * avant.median():
+            motifs[int(a)] = (f"{int(n[a])} projets, moins de {seuil:.0%} de la médiane des 5 années "
+                              f"précédentes ({int(avant.median())})")
+    return sorted(motifs), motifs
+
+
+def instruments_meta(projets: pd.DataFrame) -> list:
+    """[{code, libelle, groupe, nb_laureats, part_classee, annee_min, annee_max, appels}],
+    par nombre de projets décroissant."""
+    res = []
+    for code, g in projets.groupby("instrument_code"):
+        res.append({"code": code, "libelle": libelle_instrument(code, g["instrument_scanr"].dropna().mode().iloc[0]
+                                                                if g["instrument_scanr"].notna().any() else None),
+                    "groupe": groupe_instrument(code), "nb_laureats": int(len(g)),
+                    "part_classee": round(float(g["discipline_code"].notna().mean()), 4),
+                    "annee_min": int(g["annee_appel"].min()) if g["annee_appel"].notna().any() else None,
+                    "annee_max": int(g["annee_appel"].max()) if g["annee_appel"].notna().any() else None,
+                    "appels": sorted(str(a) for a in g["appel_code"].dropna().unique())})
+    return sorted(res, key=lambda x: (-x["nb_laureats"], x["code"]))
+
+
+def groupes_meta(projets: pd.DataFrame) -> list:
+    n = projets.groupby("groupe_instrument")["projet_id"].nunique()
+    instr = projets.groupby("groupe_instrument")["instrument_code"].agg(lambda s: sorted(set(s)))
+    ordre = [*ANR_GROUPES_INSTRUMENTS, "autres"]
+    # autres : tous les instruments non listés (voir instruments[].groupe), liste non recopiée
+    return [{"code": g, "libelle": ANR_GROUPES_LIBELLES.get(g, g),
+             "instruments": None if g == "autres" else
+             [i for i in ANR_GROUPES_INSTRUMENTS[g] if i in set(instr.get(g, []))],
+             "nb_instruments": len(instr.get(g, [])), "nb_laureats": int(n.get(g, 0))} for g in ordre]
+
+
+def partenariat_entreprise(projets: pd.DataFrame, parts: pd.DataFrame) -> dict:
+    """Par instrument du groupe partenariat_entreprise : projets, projets avec au moins une
+    entreprise partenaire, entreprises partenaires (identifiées par scanR, nom seulement)."""
+    p = projets[projets["groupe_instrument"] == "partenariat_entreprise"]
+    e = parts[parts["categorie"] == "entreprise"].merge(p[["projet_id", "instrument_code"]], on="projet_id")
+    res = {}
+    for code, g in p.groupby("instrument_code"):
+        eg = e[e["instrument_code"] == code]
+        res[code] = {"nb_laureats": int(len(g)),
+                     "nb_laureats_avec_entreprise": int(eg["projet_id"].nunique()),
+                     "nb_partenaires_entreprises": int(len(eg)),
+                     "nb_partenaires_entreprises_identifies_scanr": int(eg["identifie_scanr"].sum()),
+                     "nb_partenaires_entreprises_avec_siren": int(eg["siren"].notna().sum())}
+    return res
+
+
+# --- Calcul -------------------------------------------------------------------------------
+
+def _tables_projets(projets: pd.DataFrame, parts: pd.DataFrame, lignes: pd.DataFrame) -> pd.DataFrame:
+    """anr_projets : projets + entites (liste triée) + partenaires (liste de structures)."""
+    with duckdb.connect() as con:
+        con.register("projets", projets)
+        con.register("parts", parts[["projet_id", *[c for c in CHAMPS_PARTENAIRES if c != "siren"]]])
+        con.register("lignes", lignes[["projet_id", "entite_type", "entite_id"]])
+        champs = ", ".join(f"{c} := {'NULL::VARCHAR' if c == 'siren' else c}" for c in CHAMPS_PARTENAIRES)
+        return con.execute(f"""
+            WITH pa AS (
+                SELECT projet_id, list(struct_pack({champs}) ORDER BY participation_id) AS partenaires
+                FROM parts GROUP BY projet_id),
+            en AS (
+                SELECT projet_id, list_sort(list(DISTINCT entite_id)) AS entites
+                FROM lignes GROUP BY projet_id)
+            SELECT p.*, coalesce(en.entites, []::VARCHAR[]) AS entites, pa.partenaires
+            FROM projets p LEFT JOIN en USING (projet_id) LEFT JOIN pa USING (projet_id)
+            ORDER BY p.annee_appel DESC, p.projet_id
+        """).df()
+
+
 def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: str = PROJETS_DIR,
                 ref_dir: str = REFERENTIEL_DIR, nomenclature: str = NOMENCLATURE_DISCIPLINAIRE,
                 types=ANR_TYPES, rattachement_lignee: bool = ANR_RATTACHEMENT_LIGNEE,
+                annees_provisoires_imposees=ANR_ANNEES_PROVISOIRES,
+                seuil_annee_complete: float = ANR_SEUIL_ANNEE_COMPLETE,
                 verbose: bool = True) -> dict:
     """Calcule les tables anr_* (voir l'en-tête). Renvoie un résumé (valeurs simples)."""
     out = Path(anr_dir)
@@ -175,6 +346,7 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
 
     # Affiliations : règle commune (structure + toutes les tutelles RNSR + lignée OpenAlex)
     parts, liens = rattacher_structures(parts, ref_dir)
+    parts["siren"] = None   # identifiant des entreprises : à venir
     # Contrôle : mêmes participants (structure + tutelles) que les participations de scanR, qui
     # font foi ; seules les structures identifiées par scanR sont comparées (scanR n'a pas de
     # participation pour les autres, résolues ici par SIRET / UAI)
@@ -184,85 +356,141 @@ def compute_anr(anr_dir: str = ANR_DIR, data_dir: str = DATA_DIR, projets_dir: s
     lien = (tutelles_ror(rors, data_dir) if rattachement_lignee
             else pd.DataFrame({"ror": rors, "entite_id": rors}))
     cols = ["projet_id", "participation_id", "coordinateur", "montant"]
-    lignes = lignes_entites(parts, liens, lien, cols, monde=False)
+    # Pays : un partenaire sans pays (non identifié) compte pour FR (financeur national)
+    sans_pays = parts["pays_code"].isna()
+    lignes = lignes_entites(parts.assign(pays_code=parts["pays_code"].fillna("FR")), liens, lien, cols,
+                            monde=False)
 
     # Effectifs : calcul commun aux programmes (programmes.effectifs_projets), lauréats seulement
     # (src = "s") tant que les candidatures ANR ne sont pas disponibles
     eff = effectifs_projets(lignes.rename(columns={"projet_id": "project_id"}).assign(src="s"),
                             projets.rename(columns={"projet_id": "project_id"}).assign(laureat=True),
-                            ["annee", "discipline_code", "action_code"], pi=True, coordination=True, montant=True)
-    eff = eff.rename(columns={"nb_laureats": "nb_projets", "nb_laureats_coordination": "nb_projets_coordination",
-                              "nb_pi_laureats": "nb_participations", "montant_laureats": "montant_participations"})
-    eff = eff[["entite_type", "entite_id", "annee", "discipline_code", "action_code", "nb_projets",
-               "nb_projets_coordination", "nb_participations", "montant_participations"]]
+                            ["annee_appel", "discipline_code", "instrument_code"], pi=True, coordination=True,
+                            montant=True)
+    eff = eff.rename(columns={"nb_pi_laureats": "nb_participations_laureates"})
+    eff = eff[["entite_type", "entite_id", "annee_appel", "discipline_code", "instrument_code", *EFFECTIFS]]
 
     # Participations et projets (avec couverture du rattachement)
-    rattachees = set(liens["ligne"])
-    parts["rattachee"] = parts["ligne"].isin(rattachees)
+    parts["rattachee"] = parts["ligne"].isin(set(liens["ligne"]))
+    parts = parts.rename(columns={"entities_id": "participant_id", "entities_name": "nom"})
     projets = projets.merge(parts.groupby("projet_id").agg(
         nb_participations=("participation_id", "nunique"),
-        nb_participations_rattachees=("rattachee", "sum")).reset_index(), on="projet_id", how="left")
-    cols_p = ["projet_id", "type", "annee", "action_code", "action_libelle", "budget_total", "budget_finance",
-              "source_montant", "topic_id",
-              "topic_score", "aboutness_note", "topic_source", "discipline_code", "domaine_code", "doute", "nb_participations",
-              "nb_participations_rattachees"]
-    p_out = parts.rename(columns={"entities_id": "participant_id", "entities_name": "nom"})
-    cols_pa = ["projet_id", "participation_id", "role", "coordinateur", "participant_id", "type_identifiant",
-               "nom", "pays_code", "montant", "source_montant", "ror", "nb_tutelles_rnsr", "rattachee"]
-    tables = {"anr_projets": projets[cols_p], "anr_participations": p_out[cols_pa], "anr_effectifs": eff}
+        nb_participations_rattachees=("rattachee", "sum"),
+        nb_partenaires_entreprises=("categorie", lambda s: int((s == "entreprise").sum()))).reset_index(),
+        on="projet_id", how="left")
+    for c in ["nb_participations", "nb_participations_rattachees", "nb_partenaires_entreprises"]:
+        projets[c] = projets[c].fillna(0).astype(int)
+    projets["statut"] = "laureat"
+    cols_p = ["projet_id", "acronyme", "titre", "statut", "type", "annee_appel", "appel_code", "instrument_code",
+              "groupe_instrument", "comite_code", "budget_total", "budget_finance", "source_montant", "topic_id",
+              "topic_score", "aboutness_note", "topic_source", "discipline_code", "domaine_code", "doute",
+              "nb_participations", "nb_participations_rattachees", "nb_partenaires_entreprises"]
+    cols_pa = ["projet_id", *[c for c in CHAMPS_PARTENAIRES], "identifie_scanr", "source_montant",
+               "nb_tutelles_rnsr"]
+    tables = {"anr_projets": _tables_projets(projets[cols_p], parts, lignes),
+              "anr_participations": parts[cols_pa], "anr_effectifs": eff}
 
     # Entités présentes : nom (Paysage, sinon libellé scanR) et pays (participations), règle commune
     tot = (lignes.groupby(["entite_type", "entite_id"])["projet_id"].nunique()
-           .rename("nb_projets").reset_index())
-    liens_attrs = liens.merge(parts[["ligne", "projet_id", "entities_name", "pays_code"]], on="ligne")
+           .rename("nb_laureats").reset_index())
+    liens_attrs = liens.merge(parts[["ligne", "projet_id", "nom", "pays_code"]]
+                              .rename(columns={"nom": "entities_name"}), on="ligne")
     tot = nommer_entites(tot, liens_attrs, lien, ref_dir, pays="source", cle="projet_id")
     tot["pays_code"] = pays_entite(tot["pays_code"])
-    tables["anr_entites"] = tot[["entite_id", "entite_type", "nom", "pays_code", "nb_projets"]] \
-        .sort_values(["entite_type", "nb_projets"], ascending=[False, False])
+    tables["anr_entites"] = tot[["entite_id", "entite_type", "nom", "pays_code", "nb_laureats"]] \
+        .sort_values(["entite_type", "nb_laureats"], ascending=[False, False])
     with duckdb.connect() as con:
         for nom, df in tables.items():
             con.register("t", df)
             con.execute(f"COPY t TO '{out / (nom + '.parquet')}' (FORMAT parquet, COMPRESSION zstd)")
             con.unregister("t")
 
-    (non_rattaches(parts[~parts["rattachee"]], "projet_id", "nb_projets", cle_nom_si_vide=True)
+    (non_rattaches(parts[~parts["rattachee"]].rename(columns={"participant_id": "entities_id",
+                                                              "nom": "entities_name"}),
+                   "projet_id", "nb_projets", cle_nom_si_vide=True)
      .to_csv(out / "anr_non_rattaches.csv", sep=";", index=False, encoding="utf-8"))
 
+    # Contrôle : FR compte tous les projets
+    nb_fr = int(eff.loc[eff["entite_id"] == "FR", "nb_laureats"].sum())
+    prov, motifs_prov = annees_provisoires(projets, seuil_annee_complete, annees_provisoires_imposees)
     src = projets["topic_source"].fillna("non classé").value_counts().to_dict()
+    instruments = instruments_meta(projets)
     meta = {
         "source": {"scanr": str(f_scanr), "date_fichier": dt.datetime.fromtimestamp(
             f_scanr.stat().st_mtime).date().isoformat(), "types": list(types)},
         "date_calcul": dt.date.today().isoformat(),
         "nomenclature_disciplinaire": nomenclature,
-        "annees": sorted(int(a) for a in projets["annee"].dropna().unique()),
+        "annees": sorted(int(a) for a in projets["annee_appel"].dropna().unique()),
+        "annees_provisoires": prov,
+        "annees_provisoires_motifs": {str(a): m for a, m in motifs_prov.items()},
+        "candidatures_disponibles": False,
+        "modes_comptage": {"projets": ["nb_laureats"], "participations": ["nb_participations_laureates"],
+                           "coordination": ["nb_laureats_coordination"]},
+        "instruments": instruments,
+        "groupes": groupes_meta(projets),
+        "groupe_defaut": ANR_GROUPE_DEFAUT,
         "parametres": {"rattachement_lignee": bool(rattachement_lignee), "topics": "aboutness",
-                       "tous_partenaires": True, "aboutness_complet": aboutness_complet},
+                       "tous_partenaires": True, "aboutness_complet": aboutness_complet,
+                       "instruments_alias": ANR_INSTRUMENTS_ALIAS, "groupes_instruments": ANR_GROUPES_INSTRUMENTS,
+                       "instruments_partenaire_entreprise": list(ANR_INSTRUMENTS_PARTENAIRE_ENTREPRISE),
+                       "annees_provisoires_imposees": (None if annees_provisoires_imposees is None
+                                                       else list(annees_provisoires_imposees)),
+                       "seuil_annee_complete": seuil_annee_complete},
         "controles": {
             "nb_projets": int(len(projets)), "nb_participations": int(len(parts)),
-            "pct_participations_identifiees": round(100 * parts["entities_id"].notna().mean(), 1),
+            "nb_projets_fr": nb_fr,
+            "nb_participations_sans_pays_comptees_fr": int(sans_pays.sum()),
+            "pct_participations_identifiees": round(100 * parts["participant_id"].notna().mean(), 1),
             "pct_participations_rattachees": round(100 * parts["rattachee"].mean(), 1),
             "pct_projets_avec_etablissement": round(100 * (projets["nb_participations_rattachees"] > 0).mean(), 1),
             "liens_etablissement": liens["origine"].value_counts().to_dict(),
+            "categories_partenaires": parts["categorie"].value_counts().to_dict(),
+            "categories_source": parts["categorie_source"].fillna("aucune").value_counts().to_dict(),
+            "partenariat_entreprise": partenariat_entreprise(projets, parts),
+            "nb_instruments": len(instruments),
             "topic_source": src,
             "pct_projets_classes": round(100 * projets["discipline_code"].notna().mean(), 1),
             "coherence_scanr": controle,
             "montants_scanr": controle_montants,
         },
-        "methode": [
-            "Projets ANR financés de scanR ; tous les partenaires comptent (le coordinateur est gardé à part).",
-            "Établissements : structure du partenaire (successeur Paysage, ROR) et toutes les tutelles de ses "
-            "laboratoires RNSR, puis leurs tutelles OpenAlex, comme pour les bourses ERC, les prix et les articles.",
-            "Panel ERC : topic du titre et du résumé du projet par le classifieur OpenAlex (aboutness), "
-            "pour tous les projets (lauréats et candidatures comparables), rattaché au panel par la même "
-            "table que les articles.",
-        ],
     }
+    meta["methode"] = [
+        "Source : base des projets de scanR, projets ANR financés (lauréats). Les candidatures ne sont "
+        "pas encore disponibles : pas de taux de succès.",
+        "Année : année de l'appel à projets (édition)."
+        + (f" Années provisoires : {', '.join(map(str, prov))} ; les résultats de ces appels ne sont pas "
+           "tous publiés." if prov else ""),
+        "Instrument : instrument de l'appel générique (PRC, JCJC, PRCE, PRCI, PRME) depuis 2014, sinon "
+        "l'appel (LabCom, ASTRID, programme blanc, programmes thématiques avant 2014...).",
+        "Tous les partenaires d'un projet comptent ; le nombre de projets coordonnés est donné à part.",
+        "Établissements : structure du partenaire (successeur Paysage, ROR) et toutes les tutelles de ses "
+        "laboratoires RNSR, puis leurs tutelles OpenAlex, comme pour les bourses ERC, les prix et les articles.",
+        "France : tous les projets (les partenaires sans pays connu, non identifiés dans scanR, sont comptés "
+        "en France).",
+        "Panel ERC : topic du titre et du résumé du projet par le classifieur OpenAlex (aboutness), "
+        "pour tous les projets (lauréats et candidatures comparables), rattaché au panel par la même "
+        "table que les articles.",
+        "Montants : financement ANR des participations rattachées à l'entité ; une participation compte en "
+        "entier pour sa structure et pour chacune de ses tutelles (les montants ne s'additionnent pas entre "
+        "établissements).",
+        "Entreprises partenaires : structures du secteur privé dans scanR et, pour les LabCom, le partenaire "
+        "non coordinateur (l'entreprise du laboratoire commun) ; elles n'ont pas encore d'identifiant SIREN.",
+        "Comptage entier : un projet compte pour chaque établissement et chaque pays de ses partenaires.",
+    ]
+    meta["sources"] = (f"Source : scanR, base des projets ANR (fichier du {meta['source']['date_fichier']}) ; "
+                       "correspondance Paysage -> ROR ; classifieur de topics OpenAlex.")
     (out / "anr_meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     if verbose:
         c = meta["controles"]
-        print(f"ANR : {c['nb_projets']:,} projets ; participations identifiées {c['pct_participations_identifiees']} %, "
-              f"rattachées à un établissement {c['pct_participations_rattachees']} % ; projets avec au moins un "
-              f"établissement {c['pct_projets_avec_etablissement']} % ; panel : {c['pct_projets_classes']} % "
-              f"(sources {src})")
+        print(f"ANR : {c['nb_projets']:,} projets (FR {nb_fr:,}) ; participations identifiées "
+              f"{c['pct_participations_identifiees']} %, rattachées à un établissement "
+              f"{c['pct_participations_rattachees']} % ; projets avec au moins un établissement "
+              f"{c['pct_projets_avec_etablissement']} % ; panel : {c['pct_projets_classes']} % (sources {src})")
+        print(f"  instruments : {len(instruments)} ; groupes : "
+              + " ; ".join(f"{g['code']} {g['nb_laureats']:,}" for g in meta["groupes"]))
+        print(f"  partenariat entreprise : {c['partenariat_entreprise']}")
+        print(f"  années provisoires : {motifs_prov or 'aucune'}")
+        if nb_fr != c["nb_projets"]:
+            print(f"  ATTENTION : FR compte {nb_fr:,} projets sur {c['nb_projets']:,}")
     return {"dossier": str(out), "fichiers": sorted(str(out / f"{n}.parquet") for n in tables),
             "alerte_scanr": controle["alerte"], "complet": aboutness_complet, **meta["controles"]}

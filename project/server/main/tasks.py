@@ -434,6 +434,9 @@ def _compute(args: dict) -> dict:
 #    Contrôle : participants comparés aux participations de scanR (alerte, anr_controle_scanr.csv)
 #    Écrit dans anr/ : anr_projets, anr_participations, anr_effectifs, anr_entites (.parquet),
 #          anr_non_rattaches.csv, anr_controle_scanr.csv, anr_meta.json
+#    Publiées (étape publish) : anr_effectifs (entité x année d'appel x panel x instrument),
+#          anr_projets (grain fin : partenaires, entreprises des LabCom), anr_meta ; entites
+#          reçoit nb_laureats_anr
 # ---------------------------------------------------------------------------
     etape("anr", step_anr)
 

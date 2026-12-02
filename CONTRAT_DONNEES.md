@@ -1,4 +1,4 @@
-# Contrat de données — bibliométrie, bourses ERC, prix, viviers et innovation (application tableaux)
+# Contrat de données — bibliométrie, bourses ERC, projets ANR, prix, viviers et innovation (application tableaux)
 
 Ce document décrit les données produites par la chaîne Python (`project/server/main/`)
 pour l'application [tableaux](https://github.com/dataesr/tableaux). Il fait foi pour
@@ -54,6 +54,7 @@ financements, innovation) : toujours `entite_id`.
 | `type_openalex`            | texte          | `education`, `facility`, `government`…                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `nb_articles`              | entier         | taille : articles du premier périmètre, toute la période (0 pour une entité présente seulement dans les données ERC)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `nb_candidatures_erc`      | entier ou null | candidatures ERC, toutes années (null : aucune)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `nb_laureats_anr`          | entier ou null | projets ANR lauréats, toutes années (`anr_entites` ; null : aucun). Les établissements présents seulement à l'ANR sont ajoutés (`nb_articles = 0`, hors sélecteur) |
 | `nb_laureats_prix`         | entier ou null | lauréats de prix (`prix_effectifs`, tous prix, toutes années ; null : aucun). Aucune entité n'est ajoutée au registre par les prix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `pays_compare`             | booléen        | pays retenu pour la comparaison internationale **bibliométrique** (`biblio_meta.pays_compares`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `pays_compare_erc`         | booléen        | pays retenu pour la comparaison internationale **ERC** (`erc_meta.pays_compares`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -245,6 +246,95 @@ elle est renseignée ; sinon, détection automatique sur les candidatures `MONDE
 principaux. Une année est provisoire si l'un de ces types, présent les autres années, n'y a
 aucune candidature ou aucun lauréat, ou si ses candidatures sont inférieures à 75 %
 (`ERC_SEUIL_ANNEE_COMPLETE`) de la médiane des autres années.
+
+### `anr_effectifs` — projets ANR
+
+Publiée si `anr.compute_anr()` a été lancé. Source : base des projets de scanR, type `ANR`
+(`ANR_TYPES`), projets **financés** seulement : les candidatures ANR ne sont pas encore
+disponibles (`anr_meta.candidatures_disponibles = false`), donc pas de taux de succès. Quand
+elles le seront, `nb_candidatures` et `nb_candidatures_retenues` s'ajouteront au même grain,
+avec la même règle que `erc_effectifs`, sans renommer les champs existants.
+
+Une ligne par `entite_type` × `entite_id` × `annee_appel` × `discipline_code` × `instrument_code`.
+Pas d'entité `MONDE` : l'ANR est un financeur national.
+
+| Champ                          | Type           | Contenu                                                                                                       |
+| ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `entite_type`, `entite_id`     |                | `pays` (`FR`, ou pays d'un partenaire étranger) ou `etablissement` (ROR court)                                |
+| `annee_appel`                  | entier         | année de l'appel à projets (édition ; identique à l'année de l'identifiant `ANR-AA-…`)                        |
+| `discipline_code`              | texte ou null  | panel ERC du projet (topic du titre et du résumé par le classifieur OpenAlex) ; null : non classé             |
+| `instrument_code`              | texte          | instrument (voir ci-dessous et `anr_meta.instruments`)                                                        |
+| `nb_laureats`                  | entier         | projets financés dont au moins un partenaire est rattaché à l'entité                                          |
+| `nb_laureats_coordination`     | entier         | dont coordonnés par l'entité                                                                                  |
+| `nb_participations_laureates`  | entier         | participations (partenaires) rattachées à l'entité                                                            |
+| `montant_laureats`             | décimal        | financement ANR de ces participations (euros) ; **non additif** entre établissements                         |
+
+Instrument : instrument de l'appel générique quand scanR le donne (depuis 2014 : `PRC`,
+`JCJC`, `PRCE`, `PRCI`, `PRME`), sinon l'appel normalisé (`ANR_INSTRUMENTS_ALIAS` :
+`LabCom`/`LABCOM` → `LABCOM`, `JC` → `JCJC`, programme blanc → `BLANC`, appel générique sans
+instrument → `AAPG`), sinon l'appel tel quel (`ASTRID`, programmes thématiques d'avant 2014,
+appels internationaux…). Chaque instrument appartient à un groupe (`anr_meta.groupes`,
+`ANR_GROUPES_INSTRUMENTS`) : `generique`, `partenariat_entreprise` (`LABCOM`,
+`LABCOM_CONSOLIDATION`, `PRCE`, `CHIN` chaires industrielles), `international` (`PRCI`),
+`autres`. Le front filtre un groupe en sommant ses instruments.
+
+Établissements : même règle que les ERC et les prix (structure du partenaire, successeur
+Paysage, ROR, toutes les tutelles de ses laboratoires RNSR, puis lignée OpenAlex). **Tous les
+partenaires** comptent ; la coordination est à part. Pays : pays de la structure ; un partenaire
+sans pays (non identifié dans scanR) compte pour `FR`, qui compte donc tous les projets.
+Comptage entier : un projet compte 1 pour chaque entité ; une année, un panel et un instrument
+par projet, donc les sommes sur ces dimensions sont exactes pour une entité.
+
+Indicateurs d'innovation (onglet innovation) : LabCom et partenariats public-privé se lisent
+dans `anr_effectifs` filtrée sur le groupe `partenariat_entreprise` (ou `instrument_code =
+LABCOM`) ; le détail des entreprises partenaires est dans `anr_projets.partenaires`.
+
+### `anr_projets` — un document par projet (grain fin)
+
+| Champ                          | Contenu                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `projet_id`                    | identifiant ANR (`ANR-25-LCV2-0024`)                                                                       |
+| `acronyme`, `titre`            | acronyme et titre (anglais d'abord)                                                                        |
+| `statut`                       | `laureat` (`candidature` quand les candidatures seront disponibles)                                        |
+| `annee_appel`                  | année de l'appel                                                                                           |
+| `appel_code`                   | appel d'origine dans scanR (`AAPG2025`, `LabCom`…)                                                         |
+| `instrument_code`, `groupe_instrument` | instrument et groupe (voir `anr_effectifs`)                                                        |
+| `comite_code`                  | comité d'évaluation scientifique de l'appel générique (`CE14`…), sinon null                                |
+| `budget_total`, `budget_finance` | budget du projet et aide ANR (euros)                                                                     |
+| `topic_id`, `discipline_code`, `domaine_code` | topic OpenAlex et panel ERC                                                                 |
+| `nb_participations`            | partenaires du projet                                                                                      |
+| `nb_partenaires_entreprises`   | dont entreprises (`categorie = entreprise`)                                                                |
+| `entites`                      | liste : ROR et pays pour lesquels le projet compte (index : projets d'un établissement)                    |
+| `partenaires`                  | liste d'objets, un par participation (ci-dessous)                                                          |
+
+`partenaires` : `participation_id`, `nom`, `role` (`coordinator` / `participant`),
+`coordinateur`, `participant_id` (RNSR, Paysage ou identifiant scanR ; null si non identifié),
+`type_identifiant`, `categorie` (`entreprise`, `public`, `inconnu`), `categorie_source`
+(`scanr` : catégorie de la structure scanR ; `regle_instrument` : partenaire non coordinateur
+non identifié d'un LabCom, l'entreprise du laboratoire commun), `siren` (**null pour le
+moment** : les entreprises n'ont pas encore d'identifiant ; le champ sera rempli sans changer la
+structure), `ror`, `pays_code`, `montant`, `rattachee` (au moins un établissement).
+
+### `anr_meta` — un seul document
+
+| Champ                       | Contenu                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`                    | fichier scanR, date du fichier, types                                                                                                    |
+| `date_calcul`, `nomenclature_disciplinaire` |                                                                                                                          |
+| `annees`                    | années d'appel présentes                                                                                                                 |
+| `annees_provisoires`, `annees_provisoires_motifs` | années dont les résultats ne sont pas tous publiés (à signaler)                                                    |
+| `candidatures_disponibles`  | `false` : pas de candidatures, pas de taux de succès                                                                                     |
+| `modes_comptage`            | `{ projets: ["nb_laureats"], participations: ["nb_participations_laureates"], coordination: ["nb_laureats_coordination"] }`              |
+| `instruments`               | liste `{ code, libelle, groupe, nb_laureats, part_classee, annee_min, annee_max, appels }`, par nombre de projets décroissant            |
+| `groupes`                   | liste `{ code, libelle, instruments, nb_instruments, nb_laureats }` (`instruments` null pour `autres` : voir `instruments[].groupe`)      |
+| `groupe_defaut`             | groupe affiché par défaut (null : tous)                                                                                                  |
+| `parametres`                | paramètres du calcul (alias, groupes, rattachement)                                                                                      |
+| `controles`                 | `nb_projets`, `nb_projets_fr` (= `nb_projets` attendu), `nb_participations_sans_pays_comptees_fr`, taux d'identification et de rattachement, `liens_etablissement`, `categories_partenaires`, `partenariat_entreprise` (par instrument : projets, projets avec entreprise, entreprises identifiées, avec SIREN), couverture du panel (`pct_projets_classes`, `topic_source`), cohérence avec les participations de scanR, montants |
+| `methode`, `sources`        | textes à afficher tels quels                                                                                                             |
+
+Règle des années provisoires (`ANR_ANNEES_PROVISOIRES`) : liste imposée si elle est renseignée ;
+sinon, parmi les deux dernières années, celles qui ont moins de 75 % (`ANR_SEUIL_ANNEE_COMPLETE`)
+de la médiane des projets des cinq années précédentes.
 
 ### `prix_effectifs` — prix et distinctions
 
@@ -803,6 +893,7 @@ db.prix_effectifs_<version>.aggregate([
 | 6                     | `indicators.compute_indicators()`                                                                                                    | `indicateurs/panel_erc_effectifs.parquet`, `panel_erc_entites.parquet`                                                                                                                   |
 | 6b                    | `copublications.compute_copublications()`                                                                                            | `indicateurs/panel_erc_copublications.parquet`                                                                                                                                           |
 | ERC                   | `erc.compute_erc()`                                                                                                                  | `erc/erc_effectifs.parquet`, `erc_entites.parquet`, `erc_meta.json`, `erc_non_rattaches.csv`                                                                                             |
+| ANR                   | `anr.compute_anr()` (étape facultative ; relancer jusqu'à `complet` pour l'aboutness)                                               | `anr/anr_effectifs.parquet`, `anr_projets.parquet`, `anr_participations.parquet` (interne), `anr_entites.parquet`, `anr_meta.json`, `anr_non_rattaches.csv`, `anr_controle_scanr.csv` |
 | Prix                  | `prix.compute_prix()`                                                                                                                | `prix/prix_effectifs.parquet`, `prix_catalogue.parquet`, `prix_laureats.parquet`, `prix_entites.parquet`, `prix_meta.json`, `prix_non_rattaches.csv`, `prix_personnes.parquet` (interne) |
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |

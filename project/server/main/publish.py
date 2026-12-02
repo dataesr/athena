@@ -65,7 +65,7 @@ import duckdb
 import pandas as pd
 
 from .common import DOMAINES_NOMS
-from .config import (NOMENCLATURE_DISCIPLINAIRE, DASHBOARD_ETABS_PATH, DATA_DIR, ERC_DIR, MONGO_DB, MONGO_URI, PRIX_DIR,
+from .config import (NOMENCLATURE_DISCIPLINAIRE, ANR_DIR, DASHBOARD_ETABS_PATH, DATA_DIR, ERC_DIR, MONGO_DB, MONGO_URI, PRIX_DIR,
                      PUBLIER_COPUBLICATIONS, REFERENTIEL_DIR, REFERENTIEL_SOURCE, SJR_PATH,
                      TABLEAUX_BOARD_ID, VIVIER_PUBLIER_CHERCHEURS, VIVIERS_DIR)
 from .entites import construire_entites
@@ -82,6 +82,9 @@ COLLECTIONS = [
     "biblio_meta",
     "erc_effectifs",
     "erc_meta",
+    "anr_effectifs",
+    "anr_projets",
+    "anr_meta",
     "prix_effectifs",
     "prix_catalogue",
     "prix_laureats",
@@ -119,6 +122,17 @@ INDEX = {
         [("entite_type", 1), ("annee_appel", 1)],
     ],
     "erc_meta": [],
+    "anr_effectifs": [
+        [("entite_id", 1), ("annee_appel", 1), ("discipline_code", 1), ("instrument_code", 1)],
+        [("entite_type", 1), ("annee_appel", 1)],
+        [("instrument_code", 1), ("entite_type", 1)],
+    ],
+    "anr_projets": [
+        [("entites", 1), ("groupe_instrument", 1), ("annee_appel", 1)],
+        [("entites", 1), ("instrument_code", 1), ("annee_appel", 1)],
+        [("projet_id", 1)],
+    ],
+    "anr_meta": [],
     "prix_effectifs": [[("entite_id", 1), ("annee", 1), ("prix_id", 1)], [("prix_id", 1), ("entite_type", 1), ("annee", 1)]],
     "prix_catalogue": [[("prix_id", 1)], [("groupes", 1)]],
     "prix_laureats": [[("entites", 1), ("prix_id", 1), ("annee", 1)], [("prix_id", 1), ("annee", 1)], [("laureat_id", 1)]],
@@ -227,14 +241,14 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             referentiel_source: str = REFERENTIEL_SOURCE, referentiel_dir: str = REFERENTIEL_DIR,
             erc_dir: str = ERC_DIR, prix_dir: str = PRIX_DIR,
             copublications: bool = PUBLIER_COPUBLICATIONS, viviers_dir: str = VIVIERS_DIR,
-            chercheurs: bool = VIVIER_PUBLIER_CHERCHEURS) -> dict:
+            chercheurs: bool = VIVIER_PUBLIER_CHERCHEURS, anr_dir: str = ANR_DIR) -> dict:
     """Chaque collection sous forme de DataFrame (ou de dict pour les collections *_meta)."""
     ind, rt, t10 = data_dir / "indicateurs", data_dir / "revues_tete", data_dir / "top10"
     sql = lambda q: duckdb.sql(q).df()
     meta = meta_bibliometrie(nomenclature, data_dir)
     tables = {"entites": construire_entites(nomenclature, data_dir, etabs_path, referentiel_source,
                                             referentiel_dir, erc_dir=erc_dir, prix_dir=prix_dir,
-                                            verbose=verbose)}
+                                            anr_dir=anr_dir, verbose=verbose)}
 
     disc = sql(f"""SELECT DISTINCT '{nomenclature}' AS nomenclature_disciplinaire, discipline_code, discipline_nom, domaine_code
                    FROM read_parquet('{disciplines_path(nomenclature, data_dir)}')
@@ -275,6 +289,28 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
                   f"{', '.join(manquants)} -> relancer compute_indicators() après compute_erc()")
     elif verbose:
         print(f"{erc_dir}/erc_effectifs.parquet absent : erc_effectifs non publiée (lancer compute_erc())")
+    # Projets ANR (facultatif : anr.compute_anr())
+    anr = Path(anr_dir) if anr_dir else None
+    if anr is not None and (anr / "anr_effectifs.parquet").exists():
+        absents = [f for f in ("anr_projets.parquet", "anr_meta.json") if not (anr / f).exists()]
+        if absents:
+            raise FileNotFoundError(f"Sorties ANR incomplètes dans {anr} : {', '.join(absents)}")
+        tables["anr_effectifs"] = sql(f"SELECT * FROM read_parquet('{anr}/anr_effectifs.parquet')")
+        if "instrument_code" not in tables["anr_effectifs"].columns:
+            raise ValueError("Anciennes sorties ANR (sans instrument_code) : relancer compute_anr()")
+        # grain fin : sans le résumé ni les champs techniques du classement
+        tables["anr_projets"] = sql(f"""SELECT projet_id, acronyme, titre, statut, annee_appel, appel_code,
+                                             instrument_code, groupe_instrument, comite_code, budget_total,
+                                             budget_finance, topic_id, discipline_code, domaine_code,
+                                             nb_participations, nb_partenaires_entreprises, entites, partenaires
+                                      FROM read_parquet('{anr}/anr_projets.parquet')""")
+        tables["anr_meta"] = _json(anr / "anr_meta.json")
+        ids = set(tables["anr_effectifs"]["entite_id"])
+        manquants = ids - set(tables["entites"]["entite_id"])
+        if manquants:
+            raise ValueError(f"Entités ANR absentes du registre entites : {sorted(manquants)[:20]}")
+    elif verbose:
+        print(f"{anr_dir}/anr_effectifs.parquet absent : ANR non publiée (lancer compute_anr())")
     # Prix et distinctions (facultatif : prix.compute_prix())
     prix = Path(prix_dir) if prix_dir else None
     if prix is not None and (prix / "prix_effectifs.parquet").exists():

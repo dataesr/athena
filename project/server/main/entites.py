@@ -15,6 +15,9 @@ Sources, jointes sur le ROR :
   - les bourses ERC, si erc.compute_erc() a été lancé (<ERC_DIR>/erc_entites.parquet) :
     nombre de candidatures, et les établissements qui ont des candidatures ERC mais
     pas d'entité bibliométrique (ajoutés avec nb_articles = 0, hors sélecteur) ;
+  - les projets ANR, si anr.compute_anr() a été lancé (<ANR_DIR>/anr_entites.parquet) :
+    nombre de projets lauréats, et les établissements présents seulement à l'ANR (ajoutés
+    avec nb_articles = 0, hors sélecteur) ;
   - les prix, si prix.compute_prix() a été lancé (<PRIX_DIR>/prix_entites.parquet) :
     nombre de lauréats des entités déjà présentes (aucune entité ajoutée).
   - les startups, si startups.compute_startups() a été lancé
@@ -40,6 +43,7 @@ Une ligne par entité (construire_entites) :
   type_openalex            education, facility, government... (établissements)
   nb_articles              taille (premier périmètre, toute la période)
   nb_candidatures_erc      candidatures ERC, toutes années (null : aucune ou pas de données ERC)
+  nb_laureats_anr          projets ANR lauréats, toutes années (null : aucun ou pas de données ANR)
   nb_laureats_prix         lauréats de prix, toutes années (null : aucun ou pas de données prix)
   pays_compare             pays retenu pour la comparaison internationale (bibliométrie)
   pays_compare_erc         pays retenu pour la comparaison internationale ERC (erc_meta)
@@ -68,7 +72,7 @@ import pandas as pd
 
 from .common import pays_list_sql
 from .config import (NOMENCLATURE_DISCIPLINAIRE, DASHBOARD_ETABS_PATH, DASHBOARD_ORDRE_SELECTEUR, DATA_DIR,
-                     ERC_DIR, GROUPES_ETABLISSEMENTS, PAYS_FR, PRIX_DIR, REFERENTIEL_DIR,
+                     ANR_DIR, ERC_DIR, GROUPES_ETABLISSEMENTS, PAYS_FR, PRIX_DIR, REFERENTIEL_DIR,
                      REFERENTIEL_SOURCE)
 from .referentiel import charger_referentiel, groupe_etablissement
 
@@ -179,14 +183,15 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
                        referentiel_source: str = REFERENTIEL_SOURCE,
                        referentiel_dir: str = REFERENTIEL_DIR,
                        ordre: str = DASHBOARD_ORDRE_SELECTEUR, erc_dir: str = ERC_DIR,
-                       prix_dir: str = PRIX_DIR,
+                       prix_dir: str = PRIX_DIR, anr_dir: str = ANR_DIR,
                        verbose: bool = True) -> pd.DataFrame:
     """Registre complet des entités (voir l'en-tête du module).
     etabs_path         : fichier de corrections (None ou absent : pas de corrections)
     referentiel_source : "paysage" ou "scanr" (None : pas de référentiel)
     ordre              : "taille" ou "fichier" (ordre du sélecteur quand la recherche est vide)
     erc_dir            : sorties de erc.compute_erc() (None ou absentes : pas de données ERC)
-    prix_dir           : sorties de prix.compute_prix() (None ou absentes : pas de données prix)"""
+    prix_dir           : sorties de prix.compute_prix() (None ou absentes : pas de données prix)
+    anr_dir            : sorties de anr.compute_anr() (None ou absentes : pas de données ANR)"""
     data_dir = Path(data_dir)
     f_ent = data_dir / "indicateurs" / f"{nomenclature}_entites.parquet"
     if not f_ent.exists():
@@ -302,6 +307,29 @@ def construire_entites(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir:
             if ajouts:
                 ent = pd.concat([ent, pd.DataFrame(ajouts)], ignore_index=True)
     ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
+
+    # --- Projets ANR : taille, et établissements sans entité bibliométrique -----------
+    f_anr = Path(anr_dir) / "anr_entites.parquet" if anr_dir else None
+    ent["nb_laureats_anr"] = pd.NA
+    if f_anr is not None and f_anr.exists():
+        anr = duckdb.sql(f"SELECT entite_id, entite_type, nom, pays_code, nb_laureats "
+                         f"FROM read_parquet('{f_anr}')").df()
+        ent["nb_laureats_anr"] = ent["entite_id"].map(dict(zip(anr["entite_id"], anr["nb_laureats"])))
+        ajout = anr[~anr["entite_id"].isin(set(ent["entite_id"]))]
+        if len(ajout):
+            ajout = pd.DataFrame({
+                "entite_id": ajout["entite_id"], "entite_type": ajout["entite_type"], "nom": ajout["nom"],
+                "pays_code": ajout["pays_code"], "type_openalex": None, "nb_articles": 0,
+                "pays_compare": False, "tutelles": [[] for _ in range(len(ajout))],
+                "nb_structures_rattachees": 0, "nom_openalex": None,
+                "nb_candidatures_erc": pd.NA, "pays_compare_erc": False,
+                "nb_laureats_anr": ajout["nb_laureats"]})
+            ent = pd.concat([ent, ajout], ignore_index=True)
+            if verbose:
+                print(f"ANR : {len(ajout):,} entités sans données bibliométriques ajoutées "
+                      f"(dont {int(ajout['pays_code'].isin(PAYS_FR).sum())} établissements français)")
+    ent["nb_candidatures_erc"] = ent["nb_candidatures_erc"].astype("Int64")
+    ent["nb_laureats_anr"] = ent["nb_laureats_anr"].astype("Int64")
 
     # --- Prix : taille (les établissements présents seulement dans les prix, souvent des
     # laboratoires cités comme affiliation, ne sont pas ajoutés au registre) -----------
