@@ -1,5 +1,6 @@
 """Pilote Innovation : créations annuelles de startups liées à l'ESR."""
 
+import csv
 import datetime as dt
 import hashlib
 import json
@@ -18,8 +19,12 @@ from .config import (
     REFERENTIEL_DIR,
     REFERENTIEL_SOURCE,
     STARTUPS_BPI_DATASET,
+    STARTUPS_BPI_INFOS_DATASET,
+    STARTUPS_BPI_TOPICS_PATH,
     STARTUPS_ESR_DATASET,
+    TOPICS_PATH,
 )
+from .disciplines import load_mapping
 from .referentiel import charger_referentiel
 from .utils_ods import get_ods_data
 
@@ -36,6 +41,12 @@ COLONNES_OBLIGATOIRES = {
     "incubateur_public_lib",
 }
 COLONNES_BPI = {"siren", "secteur", "secteur_deeptech", "deeptech", "eventdate"}
+COLONNES_INFOS = {
+    "technologies": "Technologies (nomenclature entreprises)",
+    "activity_sectors": "Secteurs (nomenclature entreprises)",
+    "activity_subsectors": "Sous-secteurs (nomenclature entreprises)",
+}
+COLONNES_LISTES = [*COLONNES_INFOS, "panels_erc_candidats"]
 SECTEUR_NON_RENSEIGNE = "Non renseigné"
 
 
@@ -143,12 +154,14 @@ def _lignes_startups(frame):
     return enregistrements, observations, controles
 
 
-def _ecrire_parquet(frame, path):
+def _ecrire_parquet(frame, path, listes_texte=()):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect() as con:
         con.register("frame", frame)
-        con.execute(f"COPY frame TO '{path}' (FORMAT parquet, COMPRESSION zstd)")
+        colonnes = ", ".join(f'CAST("{col}" AS VARCHAR[]) AS "{col}"' for col in listes_texte)
+        selection = f"SELECT * REPLACE ({colonnes}) FROM frame" if colonnes else "SELECT * FROM frame"
+        con.execute(f"COPY ({selection}) TO '{path}' (FORMAT parquet, COMPRESSION zstd)")
     return path
 
 
@@ -208,18 +221,118 @@ def _secteurs_bpi(frame):
     }
 
 
-def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classification, date_extraction):
+def _liste_infos(value, colonne):
+    if value is None or pd.isna(value) or not str(value).strip():
+        return None
+    value = str(value).strip()
+    if not value.startswith("[") or not value.endswith("]"):
+        raise ValueError(f"Liste BPI invalide dans {colonne} : {value!r}")
+    contenu = value[1:-1].strip()
+    if not contenu:
+        return ()
+    try:
+        valeurs = next(csv.reader([contenu], skipinitialspace=True, strict=True))
+    except csv.Error as exc:
+        raise ValueError(f"Liste BPI invalide dans {colonne} : {value!r}") from exc
+    valeurs = [v.strip().strip("'\"").strip() for v in valeurs]
+    if any(not v for v in valeurs):
+        raise ValueError(f"Liste BPI invalide dans {colonne} : {value!r}")
+    return tuple(sorted(set(valeurs)))
+
+
+def _correspondance_infos(path=STARTUPS_BPI_TOPICS_PATH, topics_path=TOPICS_PATH):
+    disciplines = load_mapping(topics_path).set_index("topic_id")
+    correspondance = {col: {} for col in COLONNES_INFOS}
+    nombre_lignes = 0
+    with Path(path).open(encoding="utf-8-sig", newline="") as fichier:
+        lecteur = csv.DictReader(fichier)
+        attendues = {"ID topic", *COLONNES_INFOS.values()}
+        manquantes = attendues.difference(lecteur.fieldnames or [])
+        if manquantes:
+            raise ValueError(f"Colonnes de correspondance BPI absentes : {sorted(manquantes)}")
+        for ligne in lecteur:
+            nombre_lignes += 1
+            topic = (ligne["ID topic"] or "").strip().upper()
+            if not topic or topic not in disciplines.index:
+                raise ValueError(f"Topic BPI absent de la nomenclature ERC : {topic!r}")
+            panel = disciplines.at[topic, "discipline_code"]
+            if pd.isna(panel):
+                raise ValueError(f"Topic BPI sans panel ERC : {topic}")
+            for col, champ in COLONNES_INFOS.items():
+                for valeur in (ligne[champ] or "").split(","):
+                    valeur = valeur.strip()
+                    if valeur:
+                        correspondance[col].setdefault(valeur, set()).add(str(panel))
+    if not nombre_lignes or not any(correspondance.values()):
+        raise ValueError(f"Correspondance BPI vide : {path}")
+    return correspondance
+
+
+def _infos_bpi(frame, correspondance):
+    manquantes = {"siren", "eventdate", *COLONNES_INFOS}.difference(frame.columns)
+    if manquantes:
+        raise ValueError(f"Colonnes infos entreprises BPI absentes : {sorted(manquantes)}")
+    if frame.empty:
+        raise ValueError(f"Le jeu ODS {STARTUPS_BPI_INFOS_DATASET} ne contient aucun enregistrement")
+    lignes = {}
+    invalides = 0
+    labels_non_reconnus = {col: Counter() for col in COLONNES_INFOS}
+    for row in frame.to_dict("records"):
+        siren = _texte(row["siren"])
+        if not siren or not SIREN_PATTERN.fullmatch(siren):
+            invalides += 1
+            continue
+        valeurs = tuple(_liste_infos(row[col], col) for col in COLONNES_INFOS)
+        lignes.setdefault(siren, []).append(valeurs)
+    par_siren = {}
+    doublons = conflits = 0
+    for siren, valeurs in lignes.items():
+        doublons += len(valeurs) > 1
+        if len(set(valeurs)) > 1:
+            conflits += 1
+            par_siren[siren] = (None, None, None, (), "conflit")
+            continue
+        champs = valeurs[0]
+        panels = set()
+        for col, labels in zip(COLONNES_INFOS, champs):
+            for label in labels or ():
+                if label not in correspondance[col]:
+                    labels_non_reconnus[col][label] += 1
+                panels.update(correspondance[col].get(label, ()))
+        par_siren[siren] = (*champs, tuple(sorted(panels)), "rattache")
+    dates = pd.to_datetime(frame["eventdate"], errors="coerce")
+    return par_siren, {
+        "nb_lignes": len(frame),
+        "nb_siren_invalides": invalides,
+        "nb_siren_valides": len(lignes),
+        "nb_siren_doublons": doublons,
+        "nb_siren_conflits": conflits,
+        "labels_non_reconnus": {col: dict(counts) for col, counts in labels_non_reconnus.items()},
+        "nb_dates_observation_invalides": int(dates.isna().sum()),
+        "dates_observation": sorted({d.date().isoformat() for d in dates.dropna()}),
+    }
+
+
+def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classification, date_extraction,
+                       infos, classification_infos):
     par_siren, controles = classification
+    infos_par_siren, controles_infos = classification_infos
     enrichis = []
     for row in enregistrements:
         secteur, secteur_deeptech, deeptech, statut = par_siren.get(
             row["siren"], (None, None, None, "absent")
+        )
+        technologies, activity_sectors, activity_subsectors, panels, statut_infos = infos_par_siren.get(
+            row["siren"], (None, None, None, (), "absent")
         )
         enrichis.append({
             "siren": row["siren"], "annee": row["annee"],
             "secteur": secteur or SECTEUR_NON_RENSEIGNE,
             "secteur_deeptech": secteur_deeptech or SECTEUR_NON_RENSEIGNE,
             "is_deeptech": deeptech, "statut_bpi": statut,
+            "technologies": technologies, "activity_sectors": activity_sectors,
+            "activity_subsectors": activity_subsectors, "panels_erc_candidats": panels,
+            "statut_infos_bpi": statut_infos,
             "incubateur_public": row["incubateur_public"],
         })
     par_esr = {row["siren"]: row for row in enrichis}
@@ -227,25 +340,29 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
     comptes_incubateur = Counter()
     for row in enrichis:
         cle = ("pays", "FR", row["annee"], row["secteur"], row["secteur_deeptech"],
-               row["is_deeptech"], row["statut_bpi"])
+               row["is_deeptech"], row["statut_bpi"], row["technologies"], row["activity_sectors"],
+               row["activity_subsectors"], row["panels_erc_candidats"], row["statut_infos_bpi"])
         comptes[cle] += 1
         comptes_incubateur[cle] += int(row["incubateur_public"])
     for entite_type, ror, siren, annee in paires:
         row = par_esr[siren]
         cle = (entite_type, ror, annee, row["secteur"], row["secteur_deeptech"],
-               row["is_deeptech"], row["statut_bpi"])
+               row["is_deeptech"], row["statut_bpi"], row["technologies"], row["activity_sectors"],
+               row["activity_subsectors"], row["panels_erc_candidats"], row["statut_infos_bpi"])
         comptes[cle] += 1
         comptes_incubateur[cle] += int(row["incubateur_public"])
     for row in effectifs_base.itertuples(index=False):
         if row.nb_startups == 0:
             comptes[(row.entite_type, row.entite_id, row.annee, SECTEUR_NON_RENSEIGNE,
-                     SECTEUR_NON_RENSEIGNE, None, "non_applicable")] = 0
+                     SECTEUR_NON_RENSEIGNE, None, "non_applicable", None, None, None, (),
+                     "non_applicable")] = 0
     effectifs = pd.DataFrame([
         dict(zip(("entite_type", "entite_id", "annee", "secteur", "secteur_deeptech",
-                  "is_deeptech", "statut_bpi", "nb_startups"), (*cle, nombre)))
+                  "is_deeptech", "statut_bpi", *COLONNES_LISTES, "statut_infos_bpi", "nb_startups"),
+                 (*cle, nombre)))
         for cle, nombre in comptes.items()
     ], columns=["entite_type", "entite_id", "annee", "secteur", "secteur_deeptech",
-                "is_deeptech", "statut_bpi", "nb_startups"])
+                "is_deeptech", "statut_bpi", *COLONNES_LISTES, "statut_infos_bpi", "nb_startups"])
     effectifs["nb_startups_incubateur_public"] = [
         comptes_incubateur[cle] for cle in comptes
     ]
@@ -261,6 +378,8 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
         ["entite_type", "entite_id", "annee", "secteur", "secteur_deeptech", "is_deeptech", "statut_bpi"],
         na_position="last",
     ).reset_index(drop=True)
+    for col in COLONNES_LISTES:
+        effectifs[col] = effectifs[col].map(lambda value: list(value) if value is not None else None)
     controles.update({
         "nb_siren_esr_eligibles": len(enrichis),
         "nb_siren_esr_rattaches_bpi": sum(row["statut_bpi"] == "rattache" for row in enrichis),
@@ -288,6 +407,31 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
             "Absences et conflits restent distincts des secteurs renseignés, dont Non sectorisée.",
             "Une startup compte une fois par établissement lié ; les établissements ne sont pas additifs.",
             "Les secteurs économiques ne sont pas des disciplines ERC.",
+        ],
+    }
+    controles_infos.update({
+        "nb_siren_esr_eligibles": len(enrichis),
+        "nb_siren_esr_rattaches": sum(row["statut_infos_bpi"] == "rattache" for row in enrichis),
+        "nb_siren_esr_absents": sum(row["statut_infos_bpi"] == "absent" for row in enrichis),
+        "nb_siren_esr_conflits": sum(row["statut_infos_bpi"] == "conflit" for row in enrichis),
+        "nb_siren_esr_avec_panels_candidats": sum(bool(row["panels_erc_candidats"]) for row in enrichis),
+    })
+    meta["infos_entreprises"] = {
+        "source": {
+            "dataset": STARTUPS_BPI_INFOS_DATASET, "date_extraction": date_extraction,
+            "licence": "à confirmer", "empreinte_sha256": _source_hash(infos),
+        },
+        "correspondance": {
+            "fichier": str(STARTUPS_BPI_TOPICS_PATH),
+            "empreinte_sha256": empreinte_fichier(STARTUPS_BPI_TOPICS_PATH),
+            "topics_erc": str(TOPICS_PATH),
+            "topics_erc_sha256": empreinte_fichier(TOPICS_PATH),
+        },
+        "controles": controles_infos,
+        "methode": [
+            "Jointure exacte par SIREN ; conflits et absences ne sont pas classés.",
+            "Union des panels des topics associés à toute technologie, secteur ou sous-secteur renseigné.",
+            "Panels candidats exploratoires, non une discipline scientifique démontrée ; non additifs.",
         ],
     }
     return effectifs, meta
@@ -342,7 +486,9 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     if frame.empty:
         raise ValueError(f"Le jeu ODS {ODS_DATASET} ne contient aucun enregistrement")
     bpi = get_ods_data(STARTUPS_BPI_DATASET, strict=True, dtype=str)
+    infos = get_ods_data(STARTUPS_BPI_INFOS_DATASET, strict=True, dtype=str)
     classification = _secteurs_bpi(bpi)
+    classification_infos = _infos_bpi(infos, _correspondance_infos())
     date_extraction = dt.date.today().isoformat()
     dossier = Path(data_dir) / "innovation"
     dossier.mkdir(parents=True, exist_ok=True)
@@ -485,14 +631,14 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     }
 
     effectifs, meta_bpi = _enrichir_secteurs(
-        enregistrements, paires, effectifs, bpi, classification, date_extraction
+        enregistrements, paires, effectifs, bpi, classification, date_extraction, infos, classification_infos
     )
     meta["bpi"] = meta_bpi
     _ecrire_parquet(liste_entites, dossier / "startups_entites.parquet")
     _ecrire_parquet(pd.DataFrame(non_rattaches, columns=["siren", "annee", "siret", "motif"]),
                     dossier / "startups_non_rattaches.parquet")
     fichier_effectifs = dossier / "startups.parquet"
-    _ecrire_parquet(effectifs, fichier_effectifs)
+    _ecrire_parquet(effectifs, fichier_effectifs, listes_texte=COLONNES_LISTES)
     meta["empreinte_effectifs_sha256"] = empreinte_fichier(fichier_effectifs)
     (dossier / "startups_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"

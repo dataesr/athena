@@ -471,6 +471,11 @@ Les documents individuels de startups ne sont pas publiés.
 | `secteur_deeptech`         | texte  | secteur deeptech BPI ou « Non renseigné »                              |
 | `is_deeptech`              | booléen ou null | statut BPI ; null lorsque l'information est inconnue           |
 | `statut_bpi`               | texte  | `rattache`, `absent`, `conflit` ou `non_applicable`                    |
+| `technologies`             | liste de textes ou null | technologies du jeu BPI infos entreprises                |
+| `activity_sectors`         | liste de textes ou null | secteurs d'activité du jeu BPI infos entreprises          |
+| `activity_subsectors`      | liste de textes ou null | sous-secteurs d'activité du jeu BPI infos entreprises     |
+| `statut_infos_bpi`         | texte | `rattache`, `absent`, `conflit` ou `non_applicable`                     |
+| `panels_erc_candidats`     | liste de textes | panels ERC candidats déduits des classifications BPI           |
 | `discipline_code`          | null   | non classé par panel ERC ; indicateur toutes disciplines                |
 | `nb_startups`              | entier | SIREN distincts créés, une fois par ROR de rattachement                |
 | `nb_startups_incubateur_public` | entier | parmi ces SIREN, ceux avec au moins un libellé d'incubateur public renseigné |
@@ -478,7 +483,8 @@ Les documents individuels de startups ne sont pas publiés.
 | `statut`                   | texte  | `disponible` ou `provisoire`                                            |
 
 Le grain est entité × année × secteur × secteur deeptech × `is_deeptech` ×
-`statut_bpi`. Additionner les lignes d'une même entité et année pour obtenir
+`statut_bpi` × listes de classifications infos entreprises × panels candidats ×
+`statut_infos_bpi`. Additionner les lignes d'une même entité et année pour obtenir
 son total. Une ligne à zéro avec `statut_bpi = non_applicable` représente une
 année observée sans startup ; elle ne décrit pas une catégorie sectorielle.
 Le nombre d'incubateurs renseignés se somme au même grain ; une cellule vide
@@ -507,7 +513,7 @@ le dossier Athena et ne sont pas publiés.
 `startups_entites.parquet` est une entrée interne du registre commun.
 
 L'étape `startups` télécharge aussi `fr-bpi-data-perimetres-startups`
-via ODS (`ODS_API_KEY` requis) et joint les SIREN exacts, sans correction
+et `fr-bpi-data-infos-entreprises` via ODS (`ODS_API_KEY` requis) et joint les SIREN exacts, sans correction
 automatique. En cas d'échec du téléchargement BPI, le calcul échoue
 explicitement. Seuls les agrégats sont publiables.
 
@@ -524,6 +530,22 @@ la publication des agrégats a été autorisée, pas celle des données individu
 Les secteurs décrivent l'instantané BPI, non la situation historique à l'année
 de création ; ils ne sont pas des disciplines ERC. Comme pour les effectifs
 startups, les établissements et tutelles ne sont pas additifs.
+
+Les trois listes d'infos entreprises correspondent à l'instantané de cette source :
+`null` signifie valeur absente, `[]` liste explicitement vide. Une absence de SIREN
+ou un conflit de doublons produit des listes nulles et aucun panel. Les panels
+candidats sont l'union des panels des topics associés à chacun des libellés des
+trois listes, via `topics/bpi_secteur_openalex_topics.csv` puis la nomenclature
+ERC OpenAlex. Les libellés inconnus sont conservés sans attribution et recensés
+dans les contrôles. `panels_erc_candidats = []` signifie aucun candidat, pas
+absence de recherche. Ce rapprochement exploratoire ne prouve pas une discipline
+de recherche ; les panels se recoupent, donc leurs effectifs ne sont pas additifs.
+Une sélection de plusieurs panels doit compter chaque ligne agrégée une seule fois.
+Le total toutes disciplines reste la somme des lignes, sans déplier les listes.
+Les contrôles, dates et empreintes des deux tables de correspondance et de la
+source infos entreprises sont dans `startups_meta.bpi.infos_entreprises`.
+La licence et les droits de diffusion de cette nouvelle source restent à confirmer,
+notamment pour les cellules agrégées de faible effectif.
 
 La publication vérifie la présence des informations BPI et l'empreinte des
 effectifs dans les métadonnées pour détecter un calcul interrompu ou obsolète.
@@ -575,61 +597,14 @@ entités pour obtenir un total.
 | `nb_familles_avec_science_reference` | entier | Familles avec lien science dans ce périmètre France |
 | `statut` | texte | `provisoire` ; période récente et seuils de publication restent à valider |
 
-#### `brevets_oa` — synthèse annuelle du NOAI
-
-Une ligne par entité × année de dépôt, toutes CPC. Les DOI non appariés ou
-ambigus, sans panel, année de publication ou statut OA connu ne contribuent pas
-au NOAI.
-
-| Champ | Type | Contenu |
-|---|---|---|
-| `entite_id`, `entite_type` | texte | Clé d'entité commune |
-| `annee` | entier | Année de dépôt |
-| `nb_dois` | entier | DOI distincts liés aux familles de l'entité |
-| `nb_dois_apparies` | entier | DOI avec correspondance OpenAlex non ambiguë |
-| `nb_dois_classes_oa_connu` | entier | DOI appariés, classés et avec statut OA connu |
-| `nb_dois_oa` | entier | Parmi les DOI éligibles, ceux en accès ouvert |
-| `noai` | nombre ou null | Indice normalisé par la part mondiale OA de chaque année de publication et panel ERC |
-| `statut` | texte | `provisoire` ou `indisponible` si le NOAI ne peut pas être calculé |
-
-#### `brevets_oa_detail` — détail du NOAI
-
-Une ligne par entité × année de dépôt × année de publication × panel ERC.
-Seuls les DOI appariés, classés et de statut OA connu sont présents.
-
-| Champ | Type | Contenu |
-|---|---|---|
-| `entite_id`, `entite_type` | texte | Clé d'entité commune |
-| `annee` | entier | Année de dépôt |
-| `annee_publication` | entier | Année de publication OpenAlex |
-| `discipline_code` | texte | Panel ERC du topic OpenAlex |
-| `nb_dois` | entier | DOI éligibles dans la cellule |
-| `nb_dois_oa` | entier | DOI éligibles en accès ouvert |
-| `reference_nb_total` | entier ou null | Publications mondiales avec statut OA connu dans la cellule de référence |
-| `reference_nb_oa` | entier ou null | Publications mondiales OA dans cette cellule |
-| `noai_discipline` | nombre ou null | NOAI non agrégé pour ce panel et cette année de publication |
-
-#### `brevets_reference_oa` — dénominateurs mondiaux OA
-
-Une ligne par année de publication × panel ERC. Référence calculée sur les
-articles et revues OpenAlex non rétractés et non paratextes.
-
-| Champ | Type | Contenu |
-|---|---|---|
-| `annee_publication` | entier | Année OpenAlex |
-| `discipline_code` | texte | Panel ERC |
-| `nb_total` | entier | Publications mondiales retenues |
-| `nb_statut_connu` | entier | Publications avec statut OA connu |
-| `nb_oa` | entier | Publications en accès ouvert parmi celles au statut connu |
-
 #### `brevets_meta` — provenance et contrôles
 
 Un document par version publiée. Reprend les champs `source_scanr`,
-`openalex`, `controles` et `methode` du fichier local `brevets_meta.json` :
-empreintes et provenance des entrées, snapshot OpenAlex, contrôles de couverture
-et limites méthodologiques. Ne pas publier les tables individuelles internes
-(`brevets_familles`, `brevets_documents`, `brevets_membres`, `brevets_acteurs`,
-`brevets_liens_publications`, résolutions de déposants et appariements DOI).
+`controles` et `methode` du fichier local `brevets_meta.json` : empreintes et
+provenance des entrées, contrôles de couverture et limites méthodologiques. Ne
+pas publier les tables individuelles internes (`brevets_familles`,
+`brevets_documents`, `brevets_membres`, `brevets_acteurs`,
+`brevets_liens_publications` et résolutions de déposants).
 
 Les familles françaises sont définies par la présence d'au moins un déposant
 français ou d'outre-mer ; seuls les déposants rattachés de ces familles
@@ -992,5 +967,5 @@ db.prix_effectifs_<version>.aggregate([
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |
 | Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                                        |
-| Innovation : brevets  | `brevet.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/brevets_*.parquet`, `brevets_meta.json` ; publication facultative des collections `brevets_*` et mise à jour de `entites` |
+| Innovation : brevets  | `brevet.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/brevets_science.parquet`, `brevets_meta.json` ; publication facultative des collections `brevets_science` et `brevets_meta` et mise à jour de `entites` |
 | 7                     | `publish.publish()` puis `publish.publish_mongo()`                                                                                   | `publication/panel_erc/*.jsonl.gz` puis MongoDB                                                                                                                                          |

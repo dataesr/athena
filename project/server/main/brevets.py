@@ -18,10 +18,7 @@ import pandas as pd
 from .affiliations import (ENTITE_AVEC_COMPOSANTES, RNSR_RE, ROR_RE, composantes_ror, etablissements_ror,
                            rattacher_structures)
 from .common import telecharger
-from .config import (DATA_DIR, NOMENCLATURE_DISCIPLINAIRE, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR,
-                     REFERENTIEL_DIR)
-from .disciplines import disciplines_path
-from .openalex_s3 import extract_file, out_name, readable_url, run_files, short_id
+from .config import DATA_DIR, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR, REFERENTIEL_DIR
 from .referentiel import (
     _VERSION_TUTELLES,
     composantes_paysage_path,
@@ -572,113 +569,8 @@ def rattacher_deposants(normalise, sortie, ref_dir, data_dir):
     return meta
 
 
-def _empreintes_extraction(dossier, noms):
-    return {rep: {nom: _empreinte(dossier / rep / nom) for nom in noms}
-            for rep in ("reference", "appariements")}
-
-
-def extraire_publications_oa(normalise, data_dir=DATA_DIR, nomenclature=NOMENCLATURE_DISCIPLINAIRE,
-                             workers=8, verbose=True):
-    """Relit tous les works du snapshot : référence mondiale et DOI liés aux brevets."""
-    if nomenclature != "panel_erc":
-        raise ValueError("Le NOAI brevets nécessite la nomenclature panel_erc")
-    normalise, data_dir = Path(normalise), Path(data_dir)
-    liens = normalise / "brevets_liens_publications.parquet"
-    meta_path = normalise / "brevets_normalisation_meta.json"
-    manifest_path = data_dir / "works_manifest.json"
-    mapping = disciplines_path(nomenclature, data_dir)
-    for path in (liens, meta_path, manifest_path, mapping):
-        if not path.is_file():
-            raise FileNotFoundError(f"Entrée requise absente : {path}")
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    if meta.get("empreintes_tables", {}).get("liens_publications") != _empreinte(liens):
-        raise ValueError("Liens brevets incohérents avec les métadonnées : relancer la normalisation")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not manifest.get("date") or not manifest.get("source") or not manifest.get("files"):
-        raise ValueError("Manifest OpenAlex incomplet : date, source et fichiers sont requis")
-    urls = [f["url"] for f in manifest["files"]]
-    noms = [out_name(url) for url in urls]
-    if len(set(noms)) != len(noms):
-        raise ValueError("Manifest OpenAlex : noms de fichiers extraits non uniques")
-    dossier = data_dir / "innovation" / "brevets_openalex"
-    dossier.mkdir(parents=True, exist_ok=True)
-    ref_dir, matchs_dir = dossier / "reference", dossier / "appariements"
-    ref_dir.mkdir(exist_ok=True)
-    matchs_dir.mkdir(exist_ok=True)
-    config = {
-        "snapshot": manifest["date"], "source": manifest["source"],
-        "manifest_sha256": _empreinte(manifest_path), "liens_sha256": _empreinte(liens),
-        "mapping_sha256": _empreinte(mapping), "nomenclature": nomenclature,
-        "types": ["article", "review"], "version": 1,
-    }
-    config_path = dossier / "extraction.json"
-    if config_path.exists():
-        if json.loads(config_path.read_text(encoding="utf-8")) != config:
-            raise ValueError("Extraction OpenAlex incompatible avec les entrées : utiliser un nouveau dossier")
-    else:
-        if any(ref_dir.iterdir()) or any(matchs_dir.iterdir()):
-            raise ValueError("Extraction OpenAlex sans métadonnées : utiliser un nouveau dossier")
-        config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    for repertoire in (ref_dir, matchs_dir):
-        inconnus = {p.name for p in repertoire.glob("*.parquet")} - set(noms)
-        if inconnus:
-            raise ValueError(f"Fichiers OpenAlex étrangers au manifest dans {repertoire} : {sorted(inconnus)}")
-    empreintes_path = dossier / "empreintes.json"
-    if empreintes_path.exists():
-        attendu = json.loads(empreintes_path.read_text(encoding="utf-8"))
-        if (any(not (dossier / rep / nom).is_file() for rep in ("reference", "appariements") for nom in noms)
-                or attendu != _empreintes_extraction(dossier, noms)):
-            raise ValueError("Extraction OpenAlex incohérente avec ses empreintes")
-    with duckdb.connect() as con:
-        dois = con.execute("SELECT DISTINCT doi FROM read_parquet(?) WHERE doi IS NOT NULL", [str(liens)]).df()
-
-    def extraire(url):
-        nom = out_name(url)
-        ref, apparie = ref_dir / nom, matchs_dir / nom
-        if ref.exists() and apparie.exists():
-            return {}
-        fichier = readable_url(url).replace("'", "''")
-        sql = f"""
-            SELECT {short_id('id')} AS work_id, publication_year::INTEGER AS annee_publication,
-                   {short_id('primary_topic.id')} AS topic_id, open_access.is_oa AS est_oa,
-                   lower(regexp_replace(trim(doi), '^(?i)(https?://)?(dx[.])?doi[.]org/', '')) AS doi
-            FROM read_parquet('{fichier}')
-            WHERE type IN ('article', 'review')
-              AND NOT coalesce(is_retracted, false) AND NOT coalesce(is_paratext, false)
-        """
-        sorties = {}
-        if not ref.exists():
-            sorties[ref] = """SELECT annee_publication, topic_id, count(*) AS nb_total,
-                                      count(*) FILTER (WHERE est_oa IS TRUE) AS nb_oa,
-                                      count(*) FILTER (WHERE est_oa IS NOT NULL) AS nb_statut_connu
-                               FROM t GROUP BY 1, 2"""
-        if not apparie.exists():
-            sorties[apparie] = "SELECT * FROM t WHERE doi IN (SELECT doi FROM dois)"
-        return extract_file(url, sql, sorties, prepare=lambda con: con.register("dois", dois))
-
-    res = run_files(urls, extraire, workers=workers, verbose=verbose)
-    if res["erreurs"]:
-        raise RuntimeError(f"Extraction OpenAlex incomplète ({len(res['erreurs'])} fichiers) : {res['erreurs']}")
-    if any(not (ref_dir / n).exists() or not (matchs_dir / n).exists() for n in noms):
-        raise RuntimeError("Extraction OpenAlex incomplète : fichiers manquants")
-    for path, attendu in ((liens, config["liens_sha256"]), (mapping, config["mapping_sha256"]),
-                          (manifest_path, config["manifest_sha256"])):
-        if _empreinte(path) != attendu:
-            raise RuntimeError(f"Entrée modifiée pendant l'extraction : {path}")
-    if not empreintes_path.exists():
-        with tempfile.TemporaryDirectory(prefix="empreintes_", dir=dossier) as tmp:
-            temporaire = Path(tmp) / "empreintes.json"
-            temporaire.write_text(json.dumps(_empreintes_extraction(dossier, noms), ensure_ascii=False, indent=2),
-                                  encoding="utf-8")
-            temporaire.rename(empreintes_path)
-    return {"dossier": str(dossier), "snapshot": manifest["date"], "fichiers": len(noms)}
-
-
-def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
-                     nomenclature=NOMENCLATURE_DISCIPLINAIRE):
-    """Calcule les effectifs et indices science-brevet à partir des entrées complètes."""
-    if nomenclature != "panel_erc":
-        raise ValueError("Le NOAI brevets nécessite la nomenclature panel_erc")
+def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
+    """Calcule les indicateurs science-brevet à partir des entrées complètes."""
     normalise, rattachement, data_dir = map(Path, (normalise, rattachement, data_dir))
     sortie = data_dir / "innovation" / "brevets" / "indicateurs"
     meta_normalise = json.loads((normalise / "brevets_normalisation_meta.json").read_text(encoding="utf-8"))
@@ -699,25 +591,6 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
             or meta_ratt.get("empreintes_tables", {}).get("brevets_deposants_entites") != _empreinte(fichier_entites)
             or meta_ratt.get("acteurs_sha256") != _empreinte(fichiers["acteurs"])):
         raise ValueError("Rattachement absent ou incohérent : relancer rattacher_deposants")
-    extraction = data_dir / "innovation" / "brevets_openalex"
-    config = json.loads((extraction / "extraction.json").read_text(encoding="utf-8"))
-    manifest_path = data_dir / "works_manifest.json"
-    mapping = disciplines_path(nomenclature, data_dir)
-    if (config["manifest_sha256"] != _empreinte(manifest_path)
-            or config["mapping_sha256"] != _empreinte(mapping)
-            or config["liens_sha256"] != _empreinte(fichiers["liens_publications"])
-            or config["nomenclature"] != nomenclature):
-        raise ValueError("Extraction OpenAlex incompatible avec les entrées : relancer l'extraction")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    noms = [out_name(item["url"]) for item in manifest["files"]]
-    for rep in ("reference", "appariements"):
-        existants = {p.name for p in (extraction / rep).glob("*.parquet")}
-        if existants != set(noms) or not noms:
-            raise ValueError(f"Extraction OpenAlex incomplète ou incohérente : {rep}")
-    empreintes_path = extraction / "empreintes.json"
-    if (not empreintes_path.is_file()
-            or json.loads(empreintes_path.read_text(encoding="utf-8")) != _empreintes_extraction(extraction, noms)):
-        raise ValueError("Extraction OpenAlex absente ou incohérente avec ses empreintes")
     sortie.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="brevets_indicateurs_", dir=sortie.parent) as tmp:
         resultat = Path(tmp) / "resultat"
@@ -726,12 +599,6 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
             for nom, path in fichiers.items():
                 con.read_parquet(str(path)).create_view(nom)
             con.read_parquet(str(fichier_entites)).create_view("rattachements")
-            con.read_parquet(str(mapping)).create_view("mapping")
-            con.read_parquet([str(extraction / "reference" / n) for n in noms]).create_view("references_brutes")
-            con.read_parquet([str(extraction / "appariements" / n) for n in noms]).create_view("appariements_bruts")
-            if con.execute("""SELECT count(*) FROM (
-                SELECT topic_id FROM mapping GROUP BY topic_id HAVING count(*) > 1)""").fetchone()[0]:
-                raise ValueError("Mapping des disciplines : plusieurs lignes pour un topic")
             con.execute("""
                 CREATE TEMP TABLE dates_familles AS
                 SELECT famille_id, year(min(try_cast(substr(date_depot, 1, 10) AS DATE)))::INTEGER AS annee
@@ -789,106 +656,23 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
                 FROM effectifs e JOIN effectifs f ON f.entite_id = 'FR' AND f.annee = e.annee
                      AND f.cpc_code IS NULL
             """)
-            con.execute("""
-                CREATE TEMP TABLE references_oa AS
-                SELECT r.annee_publication, m.discipline_code,
-                       sum(r.nb_total)::BIGINT AS nb_total,
-                       sum(r.nb_statut_connu)::BIGINT AS nb_statut_connu,
-                       sum(r.nb_oa)::BIGINT AS nb_oa
-                FROM references_brutes r JOIN mapping m USING (topic_id)
-                WHERE m.discipline_code IS NOT NULL AND r.annee_publication IS NOT NULL
-                GROUP BY 1,2
-            """)
-            con.execute("""
-                CREATE TEMP TABLE travaux_doi AS
-                SELECT DISTINCT doi, work_id, annee_publication, topic_id, est_oa
-                FROM appariements_bruts WHERE doi IS NOT NULL AND work_id IS NOT NULL
-            """)
-            con.execute("""
-                CREATE TEMP TABLE publications AS
-                SELECT doi, min(work_id) AS work_id, min(annee_publication) AS annee_publication,
-                       min(topic_id) AS topic_id, bool_or(est_oa) AS est_oa
-                FROM travaux_doi GROUP BY doi HAVING count(*) = 1
-            """)
-            con.execute("""
-                CREATE TEMP TABLE citations AS
-                SELECT DISTINCT e.entite_id, e.entite_type, e.annee, d.doi,
-                       p.work_id, p.annee_publication, m.discipline_code, p.est_oa
-                FROM familles_entites e JOIN dois d USING (famille_id)
-                LEFT JOIN publications p USING (doi)
-                LEFT JOIN mapping m ON p.topic_id = m.topic_id
-            """)
-            con.execute("""
-                CREATE TEMP TABLE oa_detail AS
-                SELECT c.entite_id, c.entite_type, c.annee, c.annee_publication, c.discipline_code,
-                       count(*) AS nb_dois, count(*) FILTER (WHERE c.est_oa) AS nb_dois_oa,
-                       r.nb_statut_connu AS reference_nb_total, r.nb_oa AS reference_nb_oa,
-                       (count(*) FILTER (WHERE c.est_oa))::DOUBLE / nullif(count(*), 0)
-                           / nullif(r.nb_oa::DOUBLE / nullif(r.nb_statut_connu, 0), 0) AS noai_discipline
-                FROM citations c LEFT JOIN references_oa r
-                     ON c.annee_publication = r.annee_publication AND c.discipline_code = r.discipline_code
-                WHERE c.est_oa IS NOT NULL AND c.annee_publication IS NOT NULL AND c.discipline_code IS NOT NULL
-                GROUP BY 1,2,3,4,5,8,9
-            """)
-            con.execute("""
-                CREATE TEMP TABLE oa_agrege AS
-                SELECT entite_id, entite_type, annee,
-                       sum(nb_dois)::BIGINT AS nb_dois_classes_oa_connu,
-                       sum(nb_dois_oa)::BIGINT AS nb_dois_oa,
-                       CASE WHEN count(*) FILTER (WHERE reference_nb_total IS NULL OR reference_nb_oa IS NULL
-                                                  OR reference_nb_oa = 0 OR reference_nb_total = 0) > 0
-                            THEN NULL
-                            ELSE sum(nb_dois_oa::DOUBLE * reference_nb_total / reference_nb_oa)
-                                 / nullif(sum(nb_dois), 0) END AS noai
-                FROM oa_detail GROUP BY 1,2,3
-            """)
-            con.execute("""
-                CREATE TEMP TABLE couverture AS
-                SELECT entite_id, entite_type, annee, count(*) AS nb_dois,
-                       count(*) FILTER (WHERE work_id IS NOT NULL) AS nb_dois_apparies
-                FROM citations GROUP BY 1,2,3
-            """)
-            con.execute("""
-                CREATE TEMP TABLE oa_sortie AS
-                SELECT e.entite_id, e.entite_type, e.annee,
-                       coalesce(c.nb_dois, 0) AS nb_dois,
-                       coalesce(c.nb_dois_apparies, 0) AS nb_dois_apparies,
-                       coalesce(o.nb_dois_classes_oa_connu, 0) AS nb_dois_classes_oa_connu,
-                       coalesce(o.nb_dois_oa, 0) AS nb_dois_oa, o.noai,
-                       CASE WHEN o.noai IS NULL THEN 'indisponible' ELSE 'provisoire' END AS statut
-                FROM effectifs e LEFT JOIN couverture c USING (entite_id, entite_type, annee)
-                LEFT JOIN oa_agrege o USING (entite_id, entite_type, annee)
-                WHERE e.cpc_code IS NULL
-            """)
             controles = {
                 "familles_sans_date": con.execute(
                     "SELECT count(*) FROM familles f LEFT JOIN dates_familles d USING(famille_id) WHERE d.annee IS NULL"
                 ).fetchone()[0],
                 "familles_france_avec_date": con.execute("SELECT count(*) FROM france").fetchone()[0],
-                "doi_openalex_ambigus": con.execute(
-                    "SELECT count(*) FROM (SELECT doi FROM travaux_doi GROUP BY doi HAVING count(*) > 1)"
-                ).fetchone()[0],
-                "oeuvres_reference": con.execute("SELECT sum(nb_total) FROM references_brutes").fetchone()[0],
             }
-            if not controles["oeuvres_reference"]:
-                raise ValueError("Le snapshot OpenAlex ne contient aucune publication dans le périmètre")
             if not controles["familles_france_avec_date"]:
                 raise ValueError("Aucune famille avec déposant français et date de dépôt valide")
-            for table, nom in (("science_sortie", "brevets_science"),
-                               ("oa_sortie", "brevets_oa"), ("oa_detail", "brevets_oa_detail"),
-                               ("references_oa", "brevets_reference_oa")):
-                con.execute(f"COPY {table} TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
-                            [str(resultat / f"{nom}.parquet")])
+            con.execute("COPY science_sortie TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
+                        [str(resultat / "brevets_science.parquet")])
         meta = {
-            "source_scanr": meta_normalise["source"], "openalex": config, "controles": controles,
+            "source_scanr": meta_normalise["source"], "controles": controles,
             "methode": [
                 "France : familles ayant au moins un déposant de France ou d'outre-mer ; comptage entier.",
                 "Année : première date de dépôt disponible dans la famille, pas une date de priorité.",
                 "Liens DOI scanR utilisés tels quels ; leur origine comme citation reste à confirmer.",
                 "RSI : taux de la catégorie divisé par le taux de l'ensemble des familles France de l'année.",
-                "NOAI : DOI distincts appariés, classés et au statut OA connu ; pondération par année de publication et panel ERC.",
-                "Référence OA : articles et revues OpenAlex non rétractés, non paratextes, statut OA connu.",
-                "Les DOI ambigus, absents, non classés ou au statut OA inconnu sont exclus du NOAI.",
             ],
         }
         (resultat / "brevets_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
@@ -896,11 +680,14 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR,
         sortie.mkdir(parents=True, exist_ok=True)
         for fichier in resultat.iterdir():
             fichier.replace(sortie / fichier.name)
+        for ancien in ("brevets_oa.parquet", "brevets_oa_detail.parquet", "brevets_reference_oa.parquet"):
+            chemin = sortie / ancien
+            if chemin.exists():
+                chemin.unlink()
     return meta
 
 
-def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR,
-                    nomenclature=NOMENCLATURE_DISCIPLINAIRE, workers=8, verbose=True):
+def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR, verbose=True):
     """Télécharge et calcule les indicateurs science-brevet pour le snapshot."""
     data_dir = Path(data_dir)
     export = Path(PATENTS_DIR) / PATENTS_SCANR_URL.rsplit("/", 1)[-1]
@@ -943,6 +730,5 @@ def compute_brevets(data_dir=DATA_DIR, ref_dir=REFERENTIEL_DIR,
             shutil.rmtree(rattachement)
     if not rattachement.exists():
         rattacher_deposants(normalise, rattachement, ref_dir, data_dir)
-    extraire_publications_oa(normalise, data_dir, nomenclature, workers, verbose)
-    meta = _calculer_brevets(normalise, rattachement, data_dir, nomenclature)
-    return {"dossier": str(sortie), "controles": meta["controles"], "snapshot": meta["openalex"]["snapshot"]}
+    meta = _calculer_brevets(normalise, rattachement, data_dir)
+    return {"dossier": str(sortie), "controles": meta["controles"], "source_scanr": meta["source_scanr"]}

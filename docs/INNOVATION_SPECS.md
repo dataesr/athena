@@ -399,11 +399,10 @@ incomplètes : afficher un avertissement et un état provisoire, sans promettre
 une date universelle de complétude. La publication ne démontre ni délivrance,
 ni valeur économique.
 
-#### Diagnostic préalable RSI / NOAI
+#### Diagnostic préalable des liens science–brevet
 
-Choix retenus : comptage entier par déposant, panels ERC pour le NOAI et
-périmètre brevets scanR qualifié, avec référence OA mondiale. Le seuil minimal
-de publication reste à fixer après examen des effectifs. L'année de référence
+Choix retenus : comptage entier par déposant et périmètre brevets scanR qualifié.
+Le seuil minimal de publication reste à fixer après examen des effectifs. L'année de référence
 visée est la priorité si elle est vérifiable, sinon le dépôt selon une règle
 à valider ; aucune date de priorité n'est déduite automatiquement d'`isPriority`.
 Ces choix ne rendent pas les résultats directement comparables à ceux de l'article.
@@ -466,8 +465,8 @@ Les DOI sont mis en minuscules, sans préfixe `doi.org`, et contrôlés
 syntaxiquement ; un DOI non normalisé reste dans `doi_source`. Pour l'export
 du 10 juin, 19 liens ont un DOI non normalisé et 34 246 familles ont au moins
 un DOI normalisé. Ces contrôles ne prouvent ni l'existence des publications,
-ni la nature des liens ; ils ne constituent pas encore le calcul du RSI ou du
-NOAI.
+ni la nature des liens ; ils ne constituent pas encore le calcul des indicateurs
+de liaison science–brevet.
 
 #### Rattachement exploratoire des déposants
 
@@ -513,15 +512,15 @@ ont un type non éligible. Ces occurrences ne sont pas des déposants distincts.
 Les liens couvrent 75 377 familles distinctes, y compris celles d'entreprises :
 ce n'est ni un nombre de brevets de l'ESR ni un indicateur publiable.
 
-#### Calcul local RSI / NOAI
+#### Calcul local des indicateurs science–brevet
 
 L'étape facultative enchaîne la normalisation, le rattachement commun,
-l'extraction complémentaire du snapshot OpenAlex et le calcul :
+et le calcul des indicateurs à partir des données scanR :
 
 ```python
 from project.server.main.brevets import compute_brevets
 
-resultat = compute_brevets(data_dir=snapshot_openalex)
+resultat = compute_brevets(data_dir=snapshot)
 ```
 
 L'URL de l'export est configurée par `PATENTS_SCANR_URL` et sa copie locale
@@ -529,12 +528,8 @@ est conservée dans `PATENTS_DIR` (téléchargement seulement si elle n'existe p
 La fonction ne prend ni chemin d'export ni dossier de sortie. Les résultats
 sont écrits dans `<DATA_DIR>/innovation/brevets/indicateurs` ; les fichiers
 existants de même nom sont remplacés après calcul, comme les sorties startups.
-Le snapshot doit contenir `works_manifest.json` et le mapping `panel_erc` ;
-les fichiers du manifest doivent être accessibles. L'extraction relit **tous**
-les fichiers de works, sans limite d'ancienneté des publications. Les référentiels
-de rattachement Athena sont requis. Une extraction par fichier déjà complète
-est reprise, seulement si les empreintes des entrées correspondent. Le dossier
-La normalisation et le rattachement existants ne sont réutilisés qu'avec des
+Les référentiels de rattachement Athena sont requis. La normalisation et le
+rattachement existants ne sont réutilisés qu'avec des
 entrées identiques ; changer l'export ou les référentiels exige de supprimer
 ou archiver les intermédiaires brevets du dossier de snapshot avant de relancer.
 Les anciennes sorties de rattachement sans empreintes sont à recalculer.
@@ -545,7 +540,7 @@ L'étape est également disponible via le pipeline ou `/compute` :
 
 ```python
 from project.server.main.pipeline import run
-run(steps=["brevets"], data_dir=snapshot_openalex)
+run(steps=["brevets"], data_dir=snapshot)
 ```
 
 Les fichiers produits sous `innovation/brevets/indicateurs` sont :
@@ -553,12 +548,7 @@ Les fichiers produits sous `innovation/brevets/indicateurs` sont :
 - `brevets_science.parquet` : familles, familles avec DOI et DOI distincts,
   taux science, intensité et RSI par entité, année de dépôt et sous-classe CPC
   ou toutes CPC ;
-- `brevets_oa.parquet` : couverture DOI, nombre de DOI OA et NOAI par entité
-  et année de dépôt ;
-- `brevets_oa_detail.parquet` : effectifs par année de publication et panel ERC,
-  avec leur référence mondiale ;
-- `brevets_reference_oa.parquet` et `brevets_meta.json` : référence mondiale,
-  provenance, méthode et contrôles.
+- `brevets_meta.json` : provenance, méthode et contrôles.
 
 La France comprend les familles ayant au moins un déposant situé en France ou
 outre-mer ; seuls les déposants rattachés de ces familles contribuent aux
@@ -572,14 +562,9 @@ leur nature exacte comme citations reste à confirmer.
 Le taux science est le nombre de familles avec DOI divisé par le nombre de
 familles ; l'intensité est le nombre de DOI distincts divisé par le nombre de
 familles avec DOI. Le RSI est le taux science de la catégorie divisé par le
-taux de l'ensemble France pour la même année. Le NOAI normalise chaque DOI OA
-par la proportion mondiale OA des articles et reviews OpenAlex non rétractés
-et non paratextes de la même année de publication et du même panel ERC, puis
-divise la somme par le nombre de DOI éligibles. Seuls les DOI associés à un
-work non ambigu, avec année, panel et statut OA connu sont éligibles ; la
-référence utilise les statuts OA connus. Une référence nulle ou absente rend
-le NOAI indisponible. Les résultats restent provisoires : aucun seuil minimal
-n'est fixé et la couverture ainsi que la nature des liens doivent être validées.
+taux de l'ensemble France pour la même année. Les résultats restent provisoires :
+aucun seuil minimal n'est fixé et la couverture ainsi que la nature des liens
+doivent être validées.
 Les ratios sont fournis pour l'examen local, pas pour publication ; ne pas
 moyenner les années pour obtenir une période pluriannuelle, car un DOI peut
 apparaître dans plusieurs années.
@@ -769,7 +754,7 @@ tous les modules dès le premier lot.
 | idem                          | Résoudre les structures avec la règle commune et contrôler les non-rattachés                                                               | Startups + référentiels → ROR de rattachement et non-rattachés                                       |
 | idem                          | `compute_startups()` : créations annuelles et contrôles ; autres mesures conditionnelles                                                   | Liens dédoublonnés → effectifs et métadonnées                                                       |
 | `horizon_pilier2.py`          | `compute_horizon_pilier2()` : exploiter `lire_horizon`, `participations`, `rattacher_structures`, filtrer lauréats Pilier 2 et dédoublonner | Données Horizon + référentiels → projets, liens et PRJ-01 ; éventuel PRJ-02 séparé                  |
-| `brevets.py`                  | `compute_brevets()` : téléchargement scanR, normalisation, rattachement, extraction OpenAlex et calcul local RSI/NOAI                       | Export scanR et snapshot OpenAlex → effectifs, indices provisoires et contrôles locaux |
+| `brevets.py`                  | `compute_brevets()` : téléchargement scanR, normalisation, rattachement et calcul local des indicateurs science–brevet                    | Export scanR → effectifs, indicateurs provisoires et contrôles locaux |
 | `copublications_entreprises.py` | `apparier_publications()`, `classifier_organisations()`, `compute_copublications_entreprises()`                                             | Publications + affiliations d'auteurs → copublications entreprise-recherche, appariements et couverture ; mentions en remerciements restent une mesure secondaire séparée |
 | À définir par sujet           | `classer_objets()` et `controler_classement()` **uniquement après validation de méthode**                                                   | Objets + mapping/modèle versionné → un panel ou null, score, diagnostics                            |
 
@@ -833,6 +818,14 @@ si le périmètre mondial est justifié, pas pour un jeu franco-français.
    désactivés ou marqués indisponibles, jamais remplis par zéro.
 
 ### 8.5 Pilote implémenté : startups ESR
+
+Le calcul joint également le jeu BPI infos entreprises par SIREN et conserve ses
+technologies, secteurs et sous-secteurs au grain agrégé. Une union des panels
+associés aux topics correspondants fournit des `panels_erc_candidats`
+exploratoires : ces panels ne constituent pas une attribution scientifique et
+ne sont pas additifs. Les totaux restent inchangés ; aucune ligne individuelle
+n'est publiée. Les droits de diffusion de cette nouvelle source et les risques
+liés aux petites cellules restent à vérifier avant activation.
 
 L'onglet Innovation présente l'évolution annuelle de `INN-STU-01` : SIREN distincts
 créés depuis 2012, filtrables par année et par établissement ou France. Aucun

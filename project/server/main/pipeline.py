@@ -33,7 +33,7 @@ Les étapes (chacune dépend des précédentes)
                                                         partenaires, tutelles), panel ERC par
                                                         aboutness -> tables anr_*
   "startups"              compute_startups              startups ESR (facultatif)
-  "brevets"               compute_brevets               RSI et NOAI locaux (facultatif)
+  "brevets"               compute_brevets               indicateurs science-brevet locaux (facultatif)
   "publish"               publish                       fichiers pour tableaux (publication/)
   (publish_mongo() n'est jamais lancé automatiquement : chargement en base à la main)
 
@@ -226,9 +226,9 @@ def step_startups(data_dir: str = DATA_DIR, **kw):
     return compute_startups(data_dir=data_dir, **kw)
 
 
-def step_brevets(data_dir: str = DATA_DIR, nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, **kw):
+def step_brevets(data_dir: str = DATA_DIR, **kw):
     """Indicateurs science-brevet à partir d'une copie de l'export scanR."""
-    return compute_brevets(data_dir=data_dir, nomenclature=nomenclature, **kw)
+    return compute_brevets(data_dir=data_dir, **kw)
 
 
 def step_publish(nomenclature: str = NOMENCLATURE_DISCIPLINAIRE, data_dir: str = DATA_DIR, **kw):
@@ -294,7 +294,7 @@ def run(steps=None, start: str = None, end: str = None,
         "horizon_topics": lambda: step_horizon_topics(data_dir, nomenclature),
         "anr": lambda: step_anr(data_dir, nomenclature),
         "startups": lambda: step_startups(data_dir),
-        "brevets": lambda: step_brevets(data_dir, nomenclature),
+        "brevets": lambda: step_brevets(data_dir),
         "publish": lambda: step_publish(nomenclature, data_dir),
     }
     if "review" in steps and not reviewed_csv:

@@ -35,9 +35,6 @@ CONTRAT_DONNEES.md. Résumé :
   startups                 créations de startups par entité, année et secteurs
   startups_meta            un document : sources, années, méthode et contrôles
   brevets_science          effectifs de familles et RSI par entité, année et CPC
-  brevets_oa               couverture DOI et NOAI annuel par entité
-  brevets_oa_detail         détail du NOAI par année de publication et panel ERC
-  brevets_reference_oa      référence mondiale d'accès ouvert par année et panel
   brevets_meta              un document : sources, méthode et contrôles
 
 1. publish()          écrit <DATA_DIR>/publication/<nomenclature>/<collection>.jsonl.gz
@@ -70,7 +67,7 @@ from .config import (NOMENCLATURE_DISCIPLINAIRE, ANR_DIR, DASHBOARD_ETABS_PATH, 
                      TABLEAUX_BOARD_ID, VIVIER_PUBLIER_CHERCHEURS, VIVIERS_DIR)
 from .entites import construire_entites
 from .disciplines import disciplines_path
-from .startups import empreinte_fichier
+from .startups import COLONNES_LISTES, empreinte_fichier
 
 COLLECTIONS = [
     "entites",
@@ -96,9 +93,6 @@ COLLECTIONS = [
     "startups",
     "startups_meta",
     "brevets_science",
-    "brevets_oa",
-    "brevets_oa_detail",
-    "brevets_reference_oa",
     "brevets_meta",
 ]
 
@@ -151,12 +145,6 @@ INDEX = {
         [("entite_id", 1), ("annee", 1), ("cpc_code", 1)],
         [("entite_type", 1), ("annee", 1)],
     ],
-    "brevets_oa": [[("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
-    "brevets_oa_detail": [
-        [("entite_id", 1), ("annee", 1), ("annee_publication", 1), ("discipline_code", 1)],
-        [("discipline_code", 1), ("annee_publication", 1)],
-    ],
-    "brevets_reference_oa": [[("annee_publication", 1), ("discipline_code", 1)]],
     "brevets_meta": [],
 }
 
@@ -364,6 +352,16 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             raise FileNotFoundError("Sorties startups incomplètes : " + ", ".join(str(path) for path in absents))
         effectifs = sql(f"SELECT * FROM read_parquet('{f_innovation}')")
         startups_meta = _json(innovation / "startups_meta.json")
+        if "indicateur_id" in effectifs or "indicateur_id" in startups_meta:
+            raise ValueError("Anciennes sorties startups : relancer compute_startups() avant publication")
+        if not startups_meta.get("bpi"):
+            raise ValueError("Sorties startups sans BPI : relancer compute_startups() avant publication")
+        if startups_meta.get("empreinte_effectifs_sha256") != empreinte_fichier(f_innovation):
+            raise ValueError("Sorties startups incohérentes : relancer compute_startups() avant publication")
+        if not startups_meta["bpi"].get("infos_entreprises") or not set(
+            [*COLONNES_LISTES, "statut_infos_bpi"]
+        ).issubset(effectifs.columns):
+            raise ValueError("Sorties startups sans infos entreprises : relancer compute_startups() avant publication")
         ids = set(effectifs["entite_id"])
         manquants = ids - set(tables["entites"]["entite_id"])
         if manquants:
@@ -383,18 +381,6 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             "intensite_npr", "rsi", "nb_familles_reference",
             "nb_familles_avec_science_reference", "statut",
         ],
-        "brevets_oa": [
-            "entite_id", "entite_type", "annee", "nb_dois", "nb_dois_apparies",
-            "nb_dois_classes_oa_connu", "nb_dois_oa", "noai", "statut",
-        ],
-        "brevets_oa_detail": [
-            "entite_id", "entite_type", "annee", "annee_publication",
-            "discipline_code", "nb_dois", "nb_dois_oa", "reference_nb_total",
-            "reference_nb_oa", "noai_discipline",
-        ],
-        "brevets_reference_oa": [
-            "annee_publication", "discipline_code", "nb_total", "nb_statut_connu", "nb_oa",
-        ],
     }
     if (brevets / "brevets_science.parquet").exists():
         attendus = [brevets / f"{nom}.parquet" for nom in noms_brevets]
@@ -409,16 +395,13 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
                 raise ValueError(f"Schéma {nom} inattendu : colonnes absentes "
                                  f"{sorted(set(colonnes) - schema)}, supplémentaires {sorted(schema - set(colonnes))}")
             tables[nom] = sql(f"SELECT {', '.join(colonnes)} FROM read_parquet('{path}')")
-            if nom in ("brevets_science", "brevets_oa", "brevets_oa_detail"):
-                if tables[nom][["entite_id", "entite_type"]].isna().any().any():
-                    raise ValueError(f"{nom} contient des identifiants d'entité absents")
+            if tables[nom][["entite_id", "entite_type"]].isna().any().any():
+                raise ValueError(f"{nom} contient des identifiants d'entité absents")
         meta_brevets = _json(brevets / "brevets_meta.json")
-        if set(meta_brevets) != {"source_scanr", "openalex", "controles", "methode"}:
+        if set(meta_brevets) != {"source_scanr", "controles", "methode"}:
             raise ValueError("Métadonnées brevets absentes ou de schéma inattendu")
         tables["brevets_meta"] = meta_brevets
-        ids = set()
-        for nom in ("brevets_science", "brevets_oa", "brevets_oa_detail"):
-            ids.update(tables[nom]["entite_id"].dropna())
+        ids = set(tables["brevets_science"]["entite_id"].dropna())
         manquants = ids - set(tables["entites"]["entite_id"])
         if manquants:
             raise ValueError(f"Entités brevets absentes du registre entites : {sorted(manquants)}")
