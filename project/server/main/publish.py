@@ -376,7 +376,7 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
     brevets = data_dir / "innovation" / "brevets" / "indicateurs"
     noms_brevets = {
         "brevets_science": [
-            "entite_id", "entite_type", "annee", "cpc_code", "nb_familles",
+            "entite_id", "entite_type", "annee", "cpc_code", "panels_erc_candidats", "nb_familles",
             "nb_familles_avec_science", "nb_dois", "perimetre", "taux_science",
             "intensite_npr", "rsi", "nb_familles_reference",
             "nb_familles_avec_science_reference", "statut",

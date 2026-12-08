@@ -546,8 +546,8 @@ run(steps=["brevets"], data_dir=snapshot)
 Les fichiers produits sous `innovation/brevets/indicateurs` sont :
 
 - `brevets_science.parquet` : familles, familles avec DOI et DOI distincts,
-  taux science, intensité et RSI par entité, année de dépôt et sous-classe CPC
-  ou toutes CPC ;
+  taux science, intensité et RSI par entité, année de dépôt, sous-classe CPC
+  ou toutes CPC et liste de panels ERC candidats ;
 - `brevets_meta.json` : provenance, méthode et contrôles.
 
 La France comprend les familles ayant au moins un déposant situé en France ou
@@ -558,6 +558,15 @@ dans les contrôles. Chaque famille compte une fois par entité et catégorie ;
 les catégories CPC ou entités ne sont pas additives. Les liens scanR sont
 utilisés tels quels, y compris les valeurs non reconnues comme DOI valides ;
 leur nature exacte comme citations reste à confirmer.
+
+Les panels candidats sont l'union des panels des topics des sous-domaines
+OpenAlex associés aux CPC de la famille, tous rangs et niveaux de confiance
+confondus. Ils ne constituent pas une classification certaine ; une liste
+vide ne signifie pas une absence de recherche. Les familles peuvent relever de
+plusieurs panels : filtrer les listes sans les déplier pour éviter les doubles
+comptes. Les DOI distincts ne sont pas additifs entre listes de panels.
+Les contrôles indiquent les familles classées, les CPC non associées, les
+sous-domaines sans topic et les empreintes des fichiers de correspondance.
 
 Le taux science est le nombre de familles avec DOI divisé par le nombre de
 familles ; l'intensité est le nombre de DOI distincts divisé par le nombre de

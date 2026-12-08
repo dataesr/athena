@@ -576,16 +576,17 @@ avec d'autres entrées est recalculé automatiquement par `compute_brevets()`.
 
 #### `brevets_science` — RSI et indicateurs de liaison science–brevet
 
-Une ligne par entité × année de dépôt × sous-classe CPC ; `cpc_code = null`
-représente toutes les sous-classes CPC. Une famille multiclassée apparaît une
-fois dans chaque sous-classe correspondante. Ne pas additionner les CPC ou les
-entités pour obtenir un total.
+Une ligne par entité × année de dépôt × sous-classe CPC × liste de panels
+ERC candidats ; `cpc_code = null` représente toutes les sous-classes CPC.
+Une famille multiclassée apparaît une fois dans chaque sous-classe correspondante.
+Ne pas additionner les CPC ou les entités pour obtenir un total.
 
 | Champ | Type | Contenu |
 |---|---|---|
 | `entite_id`, `entite_type` | texte | Clé d'entité commune ; `pays` / `FR` ou `etablissement` / ROR court |
 | `annee` | entier | Année de dépôt minimale valide observée parmi les membres de la famille ; ce n'est pas l'année de priorité |
 | `cpc_code` | texte ou null | Sous-classe CPC ; null pour le total toutes CPC |
+| `panels_erc_candidats` | liste de textes | Union triée des panels candidats de toutes les CPC de la famille ; `[]` si aucun candidat |
 | `perimetre` | texte | `toutes_cpc` ou `sous_classe_cpc` |
 | `nb_familles` | entier | Familles distinctes de l'entité dans ce grain |
 | `nb_familles_avec_science` | entier | Familles avec au moins un lien scanR vers une publication |
@@ -597,12 +598,31 @@ entités pour obtenir un total.
 | `nb_familles_avec_science_reference` | entier | Familles avec lien science dans ce périmètre France |
 | `statut` | texte | `provisoire` ; période récente et seuils de publication restent à valider |
 
+Les candidats sont déduits des sous-domaines OpenAlex de
+`topics/cpc_openalex_topics.csv`, puis de tous leurs topics et panels principaux
+dans `topics/openalex_topics_erc_panels.json`, sans filtrer rang ni confiance.
+Le sous-domaine 2736 « Pharmacology (medical) » correspond à « Pharmacology »
+dans Medicine dans le JSON. Ce rapprochement exploratoire ne prouve pas une
+discipline de recherche. Les panels se recoupent : pour une sélection multiple,
+compter chaque ligne une seule fois, sans déplier la liste. Une liste vide
+n'indique pas l'absence de recherche. Pour le total toutes disciplines,
+additionner `nb_familles` et `nb_familles_avec_science` des lignes
+`cpc_code = null` ; les DOI distincts ne sont pas additifs entre listes ni
+entre années. Les taux et RSI sont calculés au grain de chaque ligne et ne
+s'additionnent pas : recalculer les taux après regroupement des familles.
+Le dénominateur de référence RSI reste l'ensemble France de l'année.
+La publication exige le nouveau schéma : recalculer et republier les brevets
+et adapter les consommateurs qui supposaient une ligne unique par CPC.
+
 #### `brevets_meta` — provenance et contrôles
 
 Un document par version publiée. Reprend les champs `source_scanr`,
 `controles` et `methode` du fichier local `brevets_meta.json` : empreintes et
-provenance des entrées, contrôles de couverture et limites méthodologiques. Ne
-pas publier les tables individuelles internes (`brevets_familles`,
+provenance des entrées, contrôles de couverture et limites méthodologiques.
+Les contrôles comprennent notamment le nombre de familles France avec panels
+candidats, les CPC françaises sans correspondance, les sous-domaines sans
+topic ERC et les empreintes des deux fichiers de correspondance. Ne pas publier
+les tables individuelles internes (`brevets_familles`,
 `brevets_documents`, `brevets_membres`, `brevets_acteurs`,
 `brevets_liens_publications` et résolutions de déposants).
 
@@ -615,9 +635,9 @@ ne pas moyenner les années pour établir un résultat pluriannuel.
 Les ROR utilisés par ces collections sont ajoutés à `entites` s'ils en sont
 absents, avec le nom OpenAlex ou le ROR comme repli. Ils restent hors du
 sélecteur commun s'ils ne sont pas déjà retenus par la bibliométrie. Pour
-activer un onglet brevets dans tableaux, il faudra encore développer les routes
-et l'interface correspondantes, puis activer ensemble les cinq collections
-brevets et `entites`.
+utiliser les panels candidats dans tableaux, adapter les routes et l'interface
+au nouveau grain, puis activer ensemble `brevets_science`, `brevets_meta`
+et `entites`.
 
 
 ### `prix_laureats` — un document par lauréat

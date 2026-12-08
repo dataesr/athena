@@ -92,4 +92,5 @@ publication de l'image `ghcr.io/dataesr/athena` (`.github/workflows/docker-image
 ## Données de référence incluses
 
 - `topics/openalex_topics_erc_panels.json` : correspondance topics OpenAlex → panels ERC
+- `topics/cpc_openalex_topics.csv` : correspondance sous-classes CPC → sous-domaines OpenAlex pour les panels candidats des brevets
 - `scimago/scimagojr_2025.csv` : classement SJR des revues

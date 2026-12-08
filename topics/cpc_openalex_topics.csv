@@ -1,0 +1,1396 @@
+cpc_subclass,cpc_class,rank,openalex_subfield_id,openalex_subfield,openalex_field,confidence
+A61K,A61,1,3003,Pharmaceutical Science,"Pharmacology, Toxicology and Pharmaceutics",High
+A61K,A61,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+A61K,A61,3,3004,Pharmacology,"Pharmacology, Toxicology and Pharmaceutics",High
+A61K,A61,4,2730,Oncology,Medicine,High
+A61P,A61,1,3004,Pharmacology,"Pharmacology, Toxicology and Pharmaceutics",High
+A61P,A61,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+A61P,A61,3,2736,Pharmacology (medical),Medicine,High
+A61Q,A61,1,3003,Pharmaceutical Science,"Pharmacology, Toxicology and Pharmaceutics",Medium
+A61Q,A61,2,2708,Dermatology,Medicine,Medium
+A61B,A61,1,2746,Surgery,Medicine,High
+A61B,A61,2,2741,"Radiology, Nuclear Medicine and Imaging",Medicine,High
+A61B,A61,3,2204,Biomedical Engineering,Engineering,High
+A61B,A61,4,2718,Health Informatics,Medicine,High
+A61M,A61,1,2204,Biomedical Engineering,Engineering,Medium
+A61M,A61,2,2703,Anesthesiology and Pain Medicine,Medicine,Medium
+A61M,A61,3,2746,Surgery,Medicine,Medium
+A45D,A45,1,2210,Mechanical Engineering,Engineering,Low
+A23L,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23L,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A47J,A47,1,1106,Food Science,Agricultural and Biological Sciences,Low
+A47J,A47,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+A01N,A01,1,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01N,A01,2,1109,Insect Science,Agricultural and Biological Sciences,Medium
+A01N,A01,3,3005,Toxicology,"Pharmacology, Toxicology and Pharmaceutics",Medium
+A01K,A01,1,1103,Animal Science and Zoology,Agricultural and Biological Sciences,Medium
+A01K,A01,2,1104,Aquatic Science,Agricultural and Biological Sciences,Medium
+A61N,A61,1,2741,"Radiology, Nuclear Medicine and Imaging",Medicine,Medium
+A61N,A61,2,2730,Oncology,Medicine,Medium
+A61N,A61,3,2204,Biomedical Engineering,Engineering,Medium
+A63B,A63,1,3612,"Physical Therapy, Sports Therapy and Rehabilitation",Health Professions,Low
+A63B,A63,2,2732,Orthopedics and Sports Medicine,Medicine,Low
+A01G,A01,1,1108,Horticulture,Agricultural and Biological Sciences,Medium
+A01G,A01,2,1110,Plant Science,Agricultural and Biological Sciences,Medium
+A01G,A01,3,1107,Forestry,Agricultural and Biological Sciences,Medium
+A47B,A47,1,3307,Human Factors and Ergonomics,Social Sciences,Low
+A47B,A47,2,2216,Architecture,Engineering,Low
+A47G,A47,1,2216,Architecture,Engineering,Low
+A47G,A47,2,3307,Human Factors and Ergonomics,Social Sciences,Low
+A01P,A01,1,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01P,A01,2,1109,Insect Science,Agricultural and Biological Sciences,Medium
+A01P,A01,3,3005,Toxicology,"Pharmacology, Toxicology and Pharmaceutics",Medium
+A41D,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A61C,A61,1,3500,General Dentistry,Dentistry,High
+A61C,A61,2,3504,Oral Surgery,Dentistry,High
+A61C,A61,3,2502,Biomaterials,Materials Science,High
+A46B,A46,1,2210,Mechanical Engineering,Engineering,Low
+A46B,A46,2,2507,Polymers and Plastics,Materials Science,Low
+A47C,A47,1,3307,Human Factors and Ergonomics,Social Sciences,Low
+A47C,A47,2,2216,Architecture,Engineering,Low
+A61H,A61,1,3612,"Physical Therapy, Sports Therapy and Rehabilitation",Health Professions,Medium
+A61H,A61,2,2742,Rehabilitation,Medicine,Medium
+A61H,A61,3,2204,Biomedical Engineering,Engineering,Medium
+A01B,A01,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+A01B,A01,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01B,A01,3,2210,Mechanical Engineering,Engineering,Medium
+A61G,A61,1,2742,Rehabilitation,Medicine,Medium
+A61G,A61,2,2204,Biomedical Engineering,Engineering,Medium
+A61G,A61,3,3612,"Physical Therapy, Sports Therapy and Rehabilitation",Health Professions,Medium
+A23V,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23V,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A45C,A45,1,2210,Mechanical Engineering,Engineering,Low
+A62B,A62,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Medium
+A62B,A62,2,3311,Safety Research,Social Sciences,Medium
+A01D,A01,1,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01D,A01,2,2210,Mechanical Engineering,Engineering,Medium
+A43B,A43,1,2732,Orthopedics and Sports Medicine,Medicine,Low
+A43B,A43,2,2507,Polymers and Plastics,Materials Science,Low
+A01M,A01,1,1109,Insect Science,Agricultural and Biological Sciences,Medium
+A01M,A01,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A47L,A47,1,2210,Mechanical Engineering,Engineering,Low
+A47L,A47,2,2208,Electrical and Electronic Engineering,Engineering,Low
+A47K,A47,1,2216,Architecture,Engineering,Low
+A47K,A47,2,3307,Human Factors and Ergonomics,Social Sciences,Low
+A47F,A47,1,2216,Architecture,Engineering,Low
+A47F,A47,2,3307,Human Factors and Ergonomics,Social Sciences,Low
+A63C,A63,1,2732,Orthopedics and Sports Medicine,Medicine,Low
+A63C,A63,2,3202,Applied Psychology,Psychology,Low
+A63F,A63,1,1709,Human-Computer Interaction,Computer Science,Low
+A63F,A63,2,3202,Applied Psychology,Psychology,Low
+A62C,A62,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Medium
+A62C,A62,2,2215,Building and Construction,Engineering,Medium
+A23K,A23,1,1103,Animal Science and Zoology,Agricultural and Biological Sciences,High
+A23K,A23,2,1106,Food Science,Agricultural and Biological Sciences,High
+A23B,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23B,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23B,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A01C,A01,1,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01C,A01,2,1111,Soil Science,Agricultural and Biological Sciences,Medium
+A45F,A45,1,2210,Mechanical Engineering,Engineering,Low
+A01H,A01,1,1110,Plant Science,Agricultural and Biological Sciences,High
+A01H,A01,2,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A01H,A01,3,1311,Genetics,"Biochemistry, Genetics and Molecular Biology",High
+A23C,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23C,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23C,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A23P,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23P,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23P,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A63H,A63,1,3202,Applied Psychology,Psychology,Low
+A63H,A63,2,1709,Human-Computer Interaction,Computer Science,Low
+A23J,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23J,A23,2,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+A44C,A44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+A42B,A42,1,2507,Polymers and Plastics,Materials Science,Low
+A44B,A44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+A21D,A21,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A21D,A21,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+A23G,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23G,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23G,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A01F,A01,1,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+A01F,A01,2,1106,Food Science,Agricultural and Biological Sciences,Medium
+A41B,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A61D,A61,1,3404,Small Animals,Veterinary,High
+A45B,A45,1,2210,Mechanical Engineering,Engineering,Low
+A22C,A22,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A22C,A22,2,1103,Animal Science and Zoology,Agricultural and Biological Sciences,Medium
+A23D,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23D,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23D,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A21C,A21,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A21C,A21,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+A24F,A24,1,2739,"Public Health, Environmental and Occupational Health",Medicine,Low
+A24F,A24,2,2736,Pharmacology (medical),Medicine,Low
+A43C,A43,1,2507,Polymers and Plastics,Materials Science,Low
+A43C,A43,2,2732,Orthopedics and Sports Medicine,Medicine,Low
+A21B,A21,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A21B,A21,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+A23N,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23N,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23N,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A62D,A62,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Medium
+A62D,A62,2,2304,Environmental Chemistry,Environmental Science,Medium
+A41F,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A46D,A46,1,2210,Mechanical Engineering,Engineering,Low
+A46D,A46,2,2507,Polymers and Plastics,Materials Science,Low
+A47D,A47,1,3307,Human Factors and Ergonomics,Social Sciences,Low
+A47D,A47,2,2216,Architecture,Engineering,Low
+A63G,A63,1,2732,Orthopedics and Sports Medicine,Medicine,Low
+A63G,A63,2,3202,Applied Psychology,Psychology,Low
+A01J,A01,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A01J,A01,2,1103,Animal Science and Zoology,Agricultural and Biological Sciences,Medium
+A41G,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A41C,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A47H,A47,1,2216,Architecture,Engineering,Low
+A47H,A47,2,3307,Human Factors and Ergonomics,Social Sciences,Low
+A23F,A23,1,1106,Food Science,Agricultural and Biological Sciences,High
+A23F,A23,2,2916,Nutrition and Dietetics,Nursing,High
+A23F,A23,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+A63J,A63,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+A43D,A43,1,2507,Polymers and Plastics,Materials Science,Low
+A43D,A43,2,2732,Orthopedics and Sports Medicine,Medicine,Low
+A24D,A24,1,2739,"Public Health, Environmental and Occupational Health",Medicine,Low
+A24D,A24,2,2736,Pharmacology (medical),Medicine,Low
+A41H,A41,1,2507,Polymers and Plastics,Materials Science,Low
+A63K,A63,1,3612,"Physical Therapy, Sports Therapy and Rehabilitation",Health Professions,Low
+A63K,A63,2,2732,Orthopedics and Sports Medicine,Medicine,Low
+A24B,A24,1,1110,Plant Science,Agricultural and Biological Sciences,Low
+A24B,A24,2,2739,"Public Health, Environmental and Occupational Health",Medicine,Low
+A44D,A44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+A22B,A22,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+A22B,A22,2,1103,Animal Science and Zoology,Agricultural and Biological Sciences,Medium
+A63D,A63,1,3612,"Physical Therapy, Sports Therapy and Rehabilitation",Health Professions,Low
+A63D,A63,2,2732,Orthopedics and Sports Medicine,Medicine,Low
+A01L,A01,1,1103,Animal Science and Zoology,Agricultural and Biological Sciences,Medium
+A01L,A01,2,1104,Aquatic Science,Agricultural and Biological Sciences,Medium
+A24C,A24,1,2739,"Public Health, Environmental and Occupational Health",Medicine,Low
+A24C,A24,2,2736,Pharmacology (medical),Medicine,Low
+A42C,A42,1,2507,Polymers and Plastics,Materials Science,Low
+B01D,B01,1,1506,Filtration and Separation,Chemical Engineering,High
+B01D,B01,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+B01D,B01,3,2310,Pollution,Environmental Science,High
+B01J,B01,1,1503,Catalysis,Chemical Engineering,High
+B01J,B01,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+B01J,B01,3,2505,Materials Chemistry,Materials Science,High
+B05B,B05,1,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B05B,B05,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B05D,B05,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B05D,B05,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B05D,B05,3,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B01F,B01,1,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B01F,B01,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B08B,B08,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B08B,B08,2,2310,Pollution,Environmental Science,Low
+B01L,B01,1,1602,Analytical Chemistry,Chemistry,Medium
+B01L,B01,2,2204,Biomedical Engineering,Engineering,Medium
+B01L,B01,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",Medium
+B05C,B05,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B05C,B05,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B05C,B05,3,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B09B,B09,1,2311,Waste Management and Disposal,Environmental Science,High
+B09B,B09,2,2305,Environmental Engineering,Environmental Science,High
+B09B,B09,3,1111,Soil Science,Agricultural and Biological Sciences,High
+B02C,B02,1,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B02C,B02,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B07C,B07,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B07C,B07,2,1707,Computer Vision and Pattern Recognition,Computer Science,Medium
+B07C,B07,3,2207,Control and Systems Engineering,Engineering,Medium
+B06B,B06,1,3102,Acoustics and Ultrasonics,Physics and Astronomy,Medium
+B06B,B06,2,2208,Electrical and Electronic Engineering,Engineering,Medium
+B03C,B03,1,1506,Filtration and Separation,Chemical Engineering,Medium
+B03C,B03,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B07B,B07,1,1506,Filtration and Separation,Chemical Engineering,Medium
+B07B,B07,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B03B,B03,1,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B03B,B03,2,1907,Geology,Earth and Planetary Sciences,Medium
+B03B,B03,3,1506,Filtration and Separation,Chemical Engineering,Medium
+B04B,B04,1,1506,Filtration and Separation,Chemical Engineering,Medium
+B04B,B04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B09C,B09,1,2311,Waste Management and Disposal,Environmental Science,High
+B09C,B09,2,2305,Environmental Engineering,Environmental Science,High
+B09C,B09,3,1111,Soil Science,Agricultural and Biological Sciences,High
+B04C,B04,1,1506,Filtration and Separation,Chemical Engineering,Medium
+B04C,B04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B03D,B03,1,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B03D,B03,2,1907,Geology,Earth and Planetary Sciences,Medium
+B03D,B03,3,1506,Filtration and Separation,Chemical Engineering,Medium
+B01B,B01,1,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+B01B,B01,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+B02B,B02,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+B02B,B02,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B29C,B29,1,2507,Polymers and Plastics,Materials Science,High
+B29C,B29,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B29L,B29,1,2507,Polymers and Plastics,Materials Science,High
+B29L,B29,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B29K,B29,1,2507,Polymers and Plastics,Materials Science,High
+B29K,B29,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B29D,B29,1,2507,Polymers and Plastics,Materials Science,High
+B29D,B29,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B23K,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23K,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B25J,B25,1,2207,Control and Systems Engineering,Engineering,High
+B25J,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B25J,B25,3,1702,Artificial Intelligence,Computer Science,High
+B23P,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23P,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B29B,B29,1,2507,Polymers and Plastics,Materials Science,High
+B29B,B29,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B22F,B22,1,2506,Metals and Alloys,Materials Science,High
+B22F,B22,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B22F,B22,3,2503,Ceramics and Composites,Materials Science,High
+B21D,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21D,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B25B,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25B,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23Q,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23Q,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B28B,B28,1,2503,Ceramics and Composites,Materials Science,Medium
+B28B,B28,2,2215,Building and Construction,Engineering,Medium
+B24B,B24,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B24B,B24,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B26D,B26,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B26D,B26,2,2210,Mechanical Engineering,Engineering,Low
+B23B,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23B,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B22D,B22,1,2506,Metals and Alloys,Materials Science,High
+B22D,B22,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B22C,B22,1,2506,Metals and Alloys,Materials Science,High
+B22C,B22,2,2209,Industrial and Manufacturing Engineering,Engineering,High
+B24D,B24,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B24D,B24,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B25H,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25H,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23D,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23D,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B21J,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21J,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B26F,B26,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B26F,B26,2,2210,Mechanical Engineering,Engineering,Low
+B26B,B26,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B26B,B26,2,2210,Mechanical Engineering,Engineering,Low
+B21C,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21C,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B23C,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23C,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B28D,B28,1,2503,Ceramics and Composites,Materials Science,Medium
+B28D,B28,2,2215,Building and Construction,Engineering,Medium
+B24C,B24,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B24C,B24,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B25F,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25F,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21K,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21K,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B21B,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21B,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B25G,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25G,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B27N,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27N,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B28C,B28,1,2503,Ceramics and Composites,Materials Science,Medium
+B28C,B28,2,2215,Building and Construction,Engineering,Medium
+B27K,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27K,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B23H,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23H,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B27M,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27M,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B21F,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21F,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B25D,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25D,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B27B,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27B,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B27H,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27H,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B25C,B25,1,2210,Mechanical Engineering,Engineering,Medium
+B25C,B25,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B27L,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27L,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B27D,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27D,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B27G,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27G,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B23F,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23F,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B27C,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27C,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B27J,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27J,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B21H,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21H,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B27F,B27,1,1107,Forestry,Agricultural and Biological Sciences,Low
+B27F,B27,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B23G,B23,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B23G,B23,2,2210,Mechanical Engineering,Engineering,Medium
+B21L,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21L,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B21G,B21,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B21G,B21,2,2506,Metals and Alloys,Materials Science,Medium
+B32B,B32,1,2503,Ceramics and Composites,Materials Science,Medium
+B32B,B32,2,2505,Materials Chemistry,Materials Science,Medium
+B32B,B32,3,2507,Polymers and Plastics,Materials Science,Medium
+B33Y,B33,1,2209,Industrial and Manufacturing Engineering,Engineering,High
+B33Y,B33,2,2503,Ceramics and Composites,Materials Science,High
+B33Y,B33,3,2506,Metals and Alloys,Materials Science,High
+B30B,B30,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B30B,B30,2,2210,Mechanical Engineering,Engineering,Low
+B31B,B31,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B31D,B31,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B31F,B31,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B31C,B31,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B42D,B42,1,2214,Media Technology,Engineering,Low
+B41M,B41,1,2214,Media Technology,Engineering,Medium
+B41M,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B44C,B44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+B44C,B44,2,2508,"Surfaces, Coatings and Films",Materials Science,Low
+B41J,B41,1,2214,Media Technology,Engineering,Medium
+B41J,B41,2,2208,Electrical and Electronic Engineering,Engineering,Medium
+B43K,B43,1,2210,Mechanical Engineering,Engineering,Low
+B41F,B41,1,2214,Media Technology,Engineering,Medium
+B41F,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B44D,B44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+B44D,B44,2,2508,"Surfaces, Coatings and Films",Materials Science,Low
+B44F,B44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+B44F,B44,2,2508,"Surfaces, Coatings and Films",Materials Science,Low
+B43L,B43,1,2210,Mechanical Engineering,Engineering,Low
+B42F,B42,1,2214,Media Technology,Engineering,Low
+B43M,B43,1,2210,Mechanical Engineering,Engineering,Low
+B44B,B44,1,1213,Visual Arts and Performing Arts,Arts and Humanities,Low
+B44B,B44,2,2508,"Surfaces, Coatings and Films",Materials Science,Low
+B41P,B41,1,2214,Media Technology,Engineering,Medium
+B41P,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B41N,B41,1,2214,Media Technology,Engineering,Medium
+B41N,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B42C,B42,1,2214,Media Technology,Engineering,Low
+B42P,B42,1,2214,Media Technology,Engineering,Low
+B41C,B41,1,2214,Media Technology,Engineering,Medium
+B41C,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B41K,B41,1,2214,Media Technology,Engineering,Medium
+B41K,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B42B,B42,1,2214,Media Technology,Engineering,Low
+B41L,B41,1,2214,Media Technology,Engineering,Medium
+B41L,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B41B,B41,1,2214,Media Technology,Engineering,Medium
+B41B,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B41G,B41,1,2214,Media Technology,Engineering,Medium
+B41G,B41,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+B60R,B60,1,2203,Automotive Engineering,Engineering,High
+B60R,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60R,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B60K,B60,1,2203,Automotive Engineering,Engineering,High
+B60K,B60,2,2208,Electrical and Electronic Engineering,Engineering,High
+B60K,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B62D,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62D,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B64D,B64,1,2202,Aerospace Engineering,Engineering,High
+B64D,B64,2,2207,Control and Systems Engineering,Engineering,High
+B65D,B65,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B65D,B65,2,2507,Polymers and Plastics,Materials Science,Low
+B64C,B64,1,2202,Aerospace Engineering,Engineering,High
+B64C,B64,2,2207,Control and Systems Engineering,Engineering,High
+B60W,B60,1,2203,Automotive Engineering,Engineering,High
+B60W,B60,2,2207,Control and Systems Engineering,Engineering,High
+B60W,B60,3,1702,Artificial Intelligence,Computer Science,High
+B60L,B60,1,2203,Automotive Engineering,Engineering,High
+B60L,B60,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B60L,B60,3,2208,Electrical and Electronic Engineering,Engineering,High
+B60C,B60,1,2203,Automotive Engineering,Engineering,High
+B60C,B60,2,2507,Polymers and Plastics,Materials Science,High
+B60H,B60,1,2203,Automotive Engineering,Engineering,High
+B60H,B60,2,2102,Energy Engineering and Power Technology,Energy,High
+B60N,B60,1,2203,Automotive Engineering,Engineering,High
+B60N,B60,2,3307,Human Factors and Ergonomics,Social Sciences,High
+B60Q,B60,1,2203,Automotive Engineering,Engineering,High
+B60Q,B60,2,2208,Electrical and Electronic Engineering,Engineering,High
+B60J,B60,1,2203,Automotive Engineering,Engineering,High
+B60J,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60J,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B63B,B63,1,2212,Ocean Engineering,Engineering,High
+B63B,B63,2,2210,Mechanical Engineering,Engineering,High
+B60S,B60,1,2203,Automotive Engineering,Engineering,High
+B60S,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60S,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B65G,B65,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B65G,B65,2,2207,Control and Systems Engineering,Engineering,Low
+B60Y,B60,1,2203,Automotive Engineering,Engineering,High
+B60Y,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60Y,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B60T,B60,1,2203,Automotive Engineering,Engineering,High
+B60T,B60,2,2207,Control and Systems Engineering,Engineering,High
+B64F,B64,1,2202,Aerospace Engineering,Engineering,High
+B64F,B64,2,2207,Control and Systems Engineering,Engineering,High
+B65B,B65,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B65B,B65,2,2207,Control and Systems Engineering,Engineering,Low
+B60P,B60,1,2203,Automotive Engineering,Engineering,High
+B60P,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60P,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B60G,B60,1,2203,Automotive Engineering,Engineering,High
+B60G,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60G,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B60B,B60,1,2203,Automotive Engineering,Engineering,High
+B60B,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60B,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B61D,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61D,B61,2,3313,Transportation,Social Sciences,Medium
+B65H,B65,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B65H,B65,2,2207,Control and Systems Engineering,Engineering,Low
+B64G,B64,1,1912,Space and Planetary Science,Earth and Planetary Sciences,High
+B64G,B64,2,2202,Aerospace Engineering,Engineering,High
+B62K,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62K,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B63H,B63,1,2212,Ocean Engineering,Engineering,High
+B63H,B63,2,2210,Mechanical Engineering,Engineering,High
+B66F,B66,1,2210,Mechanical Engineering,Engineering,Low
+B66F,B66,2,2205,Civil and Structural Engineering,Engineering,Low
+B66C,B66,1,2210,Mechanical Engineering,Engineering,Low
+B66C,B66,2,2205,Civil and Structural Engineering,Engineering,Low
+B61L,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61L,B61,2,3313,Transportation,Social Sciences,Medium
+B67D,B67,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B67D,B67,2,1106,Food Science,Agricultural and Biological Sciences,Low
+B64U,B64,1,2202,Aerospace Engineering,Engineering,High
+B64U,B64,2,2207,Control and Systems Engineering,Engineering,High
+B64U,B64,3,1702,Artificial Intelligence,Computer Science,High
+B62B,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62B,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B62M,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62M,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B62J,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62J,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B65F,B65,1,2311,Waste Management and Disposal,Environmental Science,Medium
+B65F,B65,2,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+B63C,B63,1,2212,Ocean Engineering,Engineering,High
+B63C,B63,2,2210,Mechanical Engineering,Engineering,High
+B63G,B63,1,2212,Ocean Engineering,Engineering,High
+B63G,B63,2,2210,Mechanical Engineering,Engineering,High
+B61C,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61C,B61,2,3313,Transportation,Social Sciences,Medium
+B67C,B67,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B67C,B67,2,1106,Food Science,Agricultural and Biological Sciences,Low
+B60D,B60,1,2203,Automotive Engineering,Engineering,High
+B60D,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60D,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B61B,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61B,B61,2,3313,Transportation,Social Sciences,Medium
+B66D,B66,1,2210,Mechanical Engineering,Engineering,Low
+B66D,B66,2,2205,Civil and Structural Engineering,Engineering,Low
+B61F,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61F,B61,2,3313,Transportation,Social Sciences,Medium
+B66B,B66,1,2210,Mechanical Engineering,Engineering,Low
+B66B,B66,2,2205,Civil and Structural Engineering,Engineering,Low
+B60M,B60,1,2203,Automotive Engineering,Engineering,High
+B60M,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60M,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B62H,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62H,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B67B,B67,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B67B,B67,2,1106,Food Science,Agricultural and Biological Sciences,Low
+B65C,B65,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+B65C,B65,2,2207,Control and Systems Engineering,Engineering,Low
+B61K,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61K,B61,2,3313,Transportation,Social Sciences,Medium
+B61H,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61H,B61,2,3313,Transportation,Social Sciences,Medium
+B63J,B63,1,2212,Ocean Engineering,Engineering,High
+B63J,B63,2,2210,Mechanical Engineering,Engineering,High
+B64B,B64,1,2202,Aerospace Engineering,Engineering,High
+B64B,B64,2,2207,Control and Systems Engineering,Engineering,High
+B60F,B60,1,2203,Automotive Engineering,Engineering,High
+B60F,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60F,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B61G,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61G,B61,2,3313,Transportation,Social Sciences,Medium
+B68C,B68,1,2507,Polymers and Plastics,Materials Science,Low
+B62L,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62L,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B68B,B68,1,2507,Polymers and Plastics,Materials Science,Low
+B68G,B68,1,2507,Polymers and Plastics,Materials Science,Low
+B61J,B61,1,2203,Automotive Engineering,Engineering,Medium
+B61J,B61,2,3313,Transportation,Social Sciences,Medium
+B60V,B60,1,2203,Automotive Engineering,Engineering,High
+B60V,B60,2,2213,"Safety, Risk, Reliability and Quality",Engineering,High
+B60V,B60,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+B62C,B62,1,2203,Automotive Engineering,Engineering,Medium
+B62C,B62,2,2210,Mechanical Engineering,Engineering,Medium
+B68F,B68,1,2507,Polymers and Plastics,Materials Science,Low
+B82Y,B82,1,2505,Materials Chemistry,Materials Science,High
+B82Y,B82,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+B82Y,B82,3,2204,Biomedical Engineering,Engineering,High
+B81B,B81,1,2208,Electrical and Electronic Engineering,Engineering,High
+B81B,B81,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+B81B,B81,3,2204,Biomedical Engineering,Engineering,High
+B81C,B81,1,2208,Electrical and Electronic Engineering,Engineering,High
+B81C,B81,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+B81C,B81,3,2204,Biomedical Engineering,Engineering,High
+B82B,B82,1,2505,Materials Chemistry,Materials Science,High
+B82B,B82,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+B82B,B82,3,2204,Biomedical Engineering,Engineering,High
+C12N,C12,1,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C12N,C12,2,1311,Genetics,"Biochemistry, Genetics and Molecular Biology",High
+C12N,C12,3,1312,Molecular Biology,"Biochemistry, Genetics and Molecular Biology",High
+C08L,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08L,C08,2,1605,Organic Chemistry,Chemistry,High
+C08L,C08,3,2505,Materials Chemistry,Materials Science,High
+C07K,C07,1,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C07K,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C07K,C07,3,1312,Molecular Biology,"Biochemistry, Genetics and Molecular Biology",High
+C08K,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08K,C08,2,1605,Organic Chemistry,Chemistry,High
+C08K,C08,3,2505,Materials Chemistry,Materials Science,High
+C07C,C07,1,1605,Organic Chemistry,Chemistry,High
+C07C,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C07C,C07,3,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C07D,C07,1,1605,Organic Chemistry,Chemistry,High
+C07D,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C08J,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08J,C08,2,1605,Organic Chemistry,Chemistry,High
+C08J,C08,3,2505,Materials Chemistry,Materials Science,High
+C12Q,C12,1,1311,Genetics,"Biochemistry, Genetics and Molecular Biology",High
+C12Q,C12,2,1602,Analytical Chemistry,Chemistry,High
+C12Q,C12,3,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C04B,C04,1,2503,Ceramics and Composites,Materials Science,High
+C04B,C04,2,2215,Building and Construction,Engineering,High
+C04B,C04,3,2505,Materials Chemistry,Materials Science,High
+C01B,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01B,C01,2,2505,Materials Chemistry,Materials Science,High
+C01B,C01,3,1603,Electrochemistry,Chemistry,High
+C09K,C09,1,2505,Materials Chemistry,Materials Science,Medium
+C09K,C09,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+C08G,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08G,C08,2,1605,Organic Chemistry,Chemistry,High
+C08G,C08,3,2505,Materials Chemistry,Materials Science,High
+C09D,C09,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C09D,C09,2,2507,Polymers and Plastics,Materials Science,Medium
+C23C,C23,1,2508,"Surfaces, Coatings and Films",Materials Science,High
+C23C,C23,2,2506,Metals and Alloys,Materials Science,High
+C08F,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08F,C08,2,1605,Organic Chemistry,Chemistry,High
+C08F,C08,3,2505,Materials Chemistry,Materials Science,High
+C02F,C02,1,2312,Water Science and Technology,Environmental Science,High
+C02F,C02,2,2305,Environmental Engineering,Environmental Science,High
+C02F,C02,3,2310,Pollution,Environmental Science,High
+C03C,C03,1,2503,Ceramics and Composites,Materials Science,Medium
+C03C,C03,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+C12P,C12,1,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C12P,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,High
+C12P,C12,3,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C10G,C10,1,2103,Fuel Technology,Energy,High
+C10G,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10G,C10,3,1503,Catalysis,Chemical Engineering,High
+C09J,C09,1,2507,Polymers and Plastics,Materials Science,Medium
+C09J,C09,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C12M,C12,1,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C12M,C12,2,2204,Biomedical Engineering,Engineering,High
+C07F,C07,1,1605,Organic Chemistry,Chemistry,High
+C07F,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C07F,C07,3,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C22C,C22,1,2506,Metals and Alloys,Materials Science,High
+C22C,C22,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+C12Y,C12,1,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C12Y,C12,2,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C10L,C10,1,2103,Fuel Technology,Energy,High
+C10L,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10L,C10,3,1503,Catalysis,Chemical Engineering,High
+C03B,C03,1,2503,Ceramics and Composites,Materials Science,Medium
+C03B,C03,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+C01P,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01P,C01,2,2505,Materials Chemistry,Materials Science,High
+C25B,C25,1,1603,Electrochemistry,Chemistry,High
+C25B,C25,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+C07H,C07,1,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C07H,C07,2,1605,Organic Chemistry,Chemistry,High
+C07H,C07,3,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C11D,C11,1,2505,Materials Chemistry,Materials Science,Low
+C11D,C11,2,1605,Organic Chemistry,Chemistry,Low
+C12R,C12,1,2404,Microbiology,Immunology and Microbiology,High
+C12R,C12,2,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C01G,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01G,C01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+C30B,C30,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+C30B,C30,2,1604,Inorganic Chemistry,Chemistry,Medium
+C08B,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08B,C08,2,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C10M,C10,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C10M,C10,2,2210,Mechanical Engineering,Engineering,Medium
+C07B,C07,1,1605,Organic Chemistry,Chemistry,High
+C07B,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C07B,C07,3,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C25D,C25,1,1603,Electrochemistry,Chemistry,High
+C25D,C25,2,2508,"Surfaces, Coatings and Films",Materials Science,High
+C25D,C25,3,2506,Metals and Alloys,Materials Science,High
+C10N,C10,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C10N,C10,2,2210,Mechanical Engineering,Engineering,Medium
+C22B,C22,1,2506,Metals and Alloys,Materials Science,High
+C22B,C22,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+C21D,C21,1,2506,Metals and Alloys,Materials Science,High
+C21D,C21,2,2211,Mechanics of Materials,Engineering,High
+C01F,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01F,C01,2,2505,Materials Chemistry,Materials Science,High
+C09C,C09,1,2505,Materials Chemistry,Materials Science,Medium
+C09C,C09,2,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C22F,C22,1,2506,Metals and Alloys,Materials Science,High
+C22F,C22,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+C11B,C11,1,1106,Food Science,Agricultural and Biological Sciences,Low
+C11B,C11,2,2505,Materials Chemistry,Materials Science,Low
+C09B,C09,1,1605,Organic Chemistry,Chemistry,Medium
+C09B,C09,2,2505,Materials Chemistry,Materials Science,Medium
+C08C,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08C,C08,2,1605,Organic Chemistry,Chemistry,High
+C08C,C08,3,2505,Materials Chemistry,Materials Science,High
+C23F,C23,1,2508,"Surfaces, Coatings and Films",Materials Science,High
+C23F,C23,2,2506,Metals and Alloys,Materials Science,High
+C05F,C05,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+C05F,C05,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+C05F,C05,3,2304,Environmental Chemistry,Environmental Science,Medium
+C10J,C10,1,2103,Fuel Technology,Energy,High
+C10J,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10J,C10,3,1503,Catalysis,Chemical Engineering,High
+C12G,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12G,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+C10B,C10,1,2103,Fuel Technology,Energy,High
+C10B,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10B,C10,3,1503,Catalysis,Chemical Engineering,High
+C10K,C10,1,2103,Fuel Technology,Energy,High
+C10K,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10K,C10,3,1503,Catalysis,Chemical Engineering,High
+C01D,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01D,C01,2,2505,Materials Chemistry,Materials Science,High
+C08H,C08,1,2507,Polymers and Plastics,Materials Science,High
+C08H,C08,2,1605,Organic Chemistry,Chemistry,High
+C08H,C08,3,2505,Materials Chemistry,Materials Science,High
+C12H,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12H,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+C06B,C06,1,2505,Materials Chemistry,Materials Science,Low
+C06B,C06,2,1605,Organic Chemistry,Chemistry,Low
+C05G,C05,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+C05G,C05,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+C05G,C05,3,2304,Environmental Chemistry,Environmental Science,Medium
+C40B,C40,1,1311,Genetics,"Biochemistry, Genetics and Molecular Biology",Low
+C40B,C40,2,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",Low
+C40B,C40,3,1602,Analytical Chemistry,Chemistry,Low
+C11C,C11,1,1106,Food Science,Agricultural and Biological Sciences,Low
+C11C,C11,2,2505,Materials Chemistry,Materials Science,Low
+C01C,C01,1,1604,Inorganic Chemistry,Chemistry,High
+C01C,C01,2,2505,Materials Chemistry,Materials Science,High
+C25C,C25,1,2506,Metals and Alloys,Materials Science,High
+C25C,C25,2,1603,Electrochemistry,Chemistry,High
+C23G,C23,1,2508,"Surfaces, Coatings and Films",Materials Science,High
+C23G,C23,2,2506,Metals and Alloys,Materials Science,High
+C07J,C07,1,1605,Organic Chemistry,Chemistry,High
+C07J,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C13B,C13,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C13B,C13,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+C21C,C21,1,2506,Metals and Alloys,Materials Science,High
+C21C,C21,2,2211,Mechanics of Materials,Engineering,High
+C13K,C13,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C13K,C13,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+C21B,C21,1,2506,Metals and Alloys,Materials Science,High
+C21B,C21,2,2211,Mechanics of Materials,Engineering,High
+C05D,C05,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+C05D,C05,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+C05D,C05,3,2304,Environmental Chemistry,Environmental Science,Medium
+C10C,C10,1,2103,Fuel Technology,Energy,High
+C10C,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10C,C10,3,1503,Catalysis,Chemical Engineering,High
+C06D,C06,1,2505,Materials Chemistry,Materials Science,Low
+C06D,C06,2,1605,Organic Chemistry,Chemistry,Low
+C12C,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12C,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+C05C,C05,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+C05C,C05,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+C05C,C05,3,2304,Environmental Chemistry,Environmental Science,Medium
+C09G,C09,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C09G,C09,2,2507,Polymers and Plastics,Materials Science,Medium
+C09G,C09,3,2505,Materials Chemistry,Materials Science,Medium
+C25F,C25,1,1603,Electrochemistry,Chemistry,High
+C25F,C25,2,2508,"Surfaces, Coatings and Films",Materials Science,High
+C25F,C25,3,2506,Metals and Alloys,Materials Science,High
+C12L,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12L,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+C07G,C07,1,1605,Organic Chemistry,Chemistry,High
+C07G,C07,2,3002,Drug Discovery,"Pharmacology, Toxicology and Pharmaceutics",High
+C06C,C06,1,2505,Materials Chemistry,Materials Science,Low
+C06C,C06,2,1605,Organic Chemistry,Chemistry,Low
+C05B,C05,1,1111,Soil Science,Agricultural and Biological Sciences,Medium
+C05B,C05,2,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+C05B,C05,3,2304,Environmental Chemistry,Environmental Science,Medium
+C14C,C14,1,2507,Polymers and Plastics,Materials Science,Low
+C14C,C14,2,1106,Food Science,Agricultural and Biological Sciences,Low
+C14B,C14,1,2507,Polymers and Plastics,Materials Science,Low
+C14B,C14,2,1106,Food Science,Agricultural and Biological Sciences,Low
+C12F,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12F,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+C23D,C23,1,2508,"Surfaces, Coatings and Films",Materials Science,High
+C23D,C23,2,2506,Metals and Alloys,Materials Science,High
+C09F,C09,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C09F,C09,2,2507,Polymers and Plastics,Materials Science,Medium
+C09F,C09,3,2505,Materials Chemistry,Materials Science,Medium
+C12S,C12,1,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+C12S,C12,2,1311,Genetics,"Biochemistry, Genetics and Molecular Biology",High
+C12S,C12,3,1312,Molecular Biology,"Biochemistry, Genetics and Molecular Biology",High
+C12S,C12,4,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",High
+C09H,C09,1,2508,"Surfaces, Coatings and Films",Materials Science,Medium
+C09H,C09,2,2507,Polymers and Plastics,Materials Science,Medium
+C09H,C09,3,2505,Materials Chemistry,Materials Science,Medium
+C10H,C10,1,2103,Fuel Technology,Energy,High
+C10H,C10,2,1508,Process Chemistry and Technology,Chemical Engineering,High
+C10H,C10,3,1503,Catalysis,Chemical Engineering,High
+C12J,C12,1,1106,Food Science,Agricultural and Biological Sciences,Medium
+C12J,C12,2,2402,Applied Microbiology and Biotechnology,Immunology and Microbiology,Medium
+D10B,D10,1,2507,Polymers and Plastics,Materials Science,Low
+D03D,D03,1,2507,Polymers and Plastics,Materials Science,Low
+D06M,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D06F,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D04H,D04,1,2507,Polymers and Plastics,Materials Science,Low
+D21H,D21,1,2507,Polymers and Plastics,Materials Science,Medium
+D21H,D21,2,1107,Forestry,Agricultural and Biological Sciences,Medium
+D07B,D07,1,2507,Polymers and Plastics,Materials Science,Low
+D02G,D02,1,2507,Polymers and Plastics,Materials Science,Low
+D04B,D04,1,2507,Polymers and Plastics,Materials Science,Low
+D01F,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D06N,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D01D,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D21C,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21C,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D06P,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D03C,D03,1,2507,Polymers and Plastics,Materials Science,Low
+D04C,D04,1,2507,Polymers and Plastics,Materials Science,Low
+D06B,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D01G,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D06H,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D06C,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D21B,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21B,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D21F,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21F,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D02J,D02,1,2507,Polymers and Plastics,Materials Science,Low
+D05B,D05,1,2507,Polymers and Plastics,Materials Science,Low
+D06L,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D21J,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21J,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D03J,D03,1,2507,Polymers and Plastics,Materials Science,Low
+D06Q,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D01B,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D21D,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21D,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D01H,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D05C,D05,1,2507,Polymers and Plastics,Materials Science,Low
+D05D,D05,1,2507,Polymers and Plastics,Materials Science,Low
+D01C,D01,1,2507,Polymers and Plastics,Materials Science,Low
+D04D,D04,1,2507,Polymers and Plastics,Materials Science,Low
+D21G,D21,1,1107,Forestry,Agricultural and Biological Sciences,Medium
+D21G,D21,2,2507,Polymers and Plastics,Materials Science,Medium
+D02H,D02,1,2507,Polymers and Plastics,Materials Science,Low
+D04G,D04,1,2507,Polymers and Plastics,Materials Science,Low
+D06G,D06,1,2507,Polymers and Plastics,Materials Science,Low
+D06J,D06,1,2507,Polymers and Plastics,Materials Science,Low
+E21B,E21,1,2103,Fuel Technology,Energy,High
+E21B,E21,2,1907,Geology,Earth and Planetary Sciences,High
+E21B,E21,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+E04B,E04,1,2215,Building and Construction,Engineering,High
+E04B,E04,2,2205,Civil and Structural Engineering,Engineering,High
+E04B,E04,3,2216,Architecture,Engineering,High
+E06B,E06,1,2215,Building and Construction,Engineering,Low
+E06B,E06,2,2216,Architecture,Engineering,Low
+E04H,E04,1,2216,Architecture,Engineering,High
+E04H,E04,2,2215,Building and Construction,Engineering,High
+E05B,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05B,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E04F,E04,1,2215,Building and Construction,Engineering,High
+E04F,E04,2,2205,Civil and Structural Engineering,Engineering,High
+E04F,E04,3,2216,Architecture,Engineering,High
+E04C,E04,1,2215,Building and Construction,Engineering,High
+E04C,E04,2,2205,Civil and Structural Engineering,Engineering,High
+E04C,E04,3,2216,Architecture,Engineering,High
+E04G,E04,1,2215,Building and Construction,Engineering,High
+E04G,E04,2,2205,Civil and Structural Engineering,Engineering,High
+E04G,E04,3,2216,Architecture,Engineering,High
+E05Y,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05Y,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E05F,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05F,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E04D,E04,1,2215,Building and Construction,Engineering,High
+E04D,E04,2,2205,Civil and Structural Engineering,Engineering,High
+E04D,E04,3,2216,Architecture,Engineering,High
+E02D,E02,1,2205,Civil and Structural Engineering,Engineering,Medium
+E02D,E02,2,2312,Water Science and Technology,Environmental Science,Medium
+E05C,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05C,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E05D,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05D,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E01C,E01,1,2205,Civil and Structural Engineering,Engineering,High
+E01C,E01,2,3313,Transportation,Social Sciences,High
+E02B,E02,1,2205,Civil and Structural Engineering,Engineering,Medium
+E02B,E02,2,2312,Water Science and Technology,Environmental Science,Medium
+E01F,E01,1,2205,Civil and Structural Engineering,Engineering,High
+E01F,E01,2,3313,Transportation,Social Sciences,High
+E03B,E03,1,2312,Water Science and Technology,Environmental Science,Medium
+E03B,E03,2,2305,Environmental Engineering,Environmental Science,Medium
+E03C,E03,1,2312,Water Science and Technology,Environmental Science,Medium
+E03C,E03,2,2305,Environmental Engineering,Environmental Science,Medium
+E01B,E01,1,2205,Civil and Structural Engineering,Engineering,High
+E01B,E01,2,3313,Transportation,Social Sciences,High
+E02F,E02,1,2205,Civil and Structural Engineering,Engineering,Medium
+E02F,E02,2,2312,Water Science and Technology,Environmental Science,Medium
+E03F,E03,1,2312,Water Science and Technology,Environmental Science,Medium
+E03F,E03,2,2305,Environmental Engineering,Environmental Science,Medium
+E03D,E03,1,2312,Water Science and Technology,Environmental Science,Medium
+E03D,E03,2,2305,Environmental Engineering,Environmental Science,Medium
+E06C,E06,1,2215,Building and Construction,Engineering,Low
+E06C,E06,2,2216,Architecture,Engineering,Low
+E01D,E01,1,2205,Civil and Structural Engineering,Engineering,High
+E01D,E01,2,3313,Transportation,Social Sciences,High
+E01H,E01,1,2205,Civil and Structural Engineering,Engineering,High
+E01H,E01,2,3313,Transportation,Social Sciences,High
+E21D,E21,1,2205,Civil and Structural Engineering,Engineering,Medium
+E21D,E21,2,1907,Geology,Earth and Planetary Sciences,Medium
+E05G,E05,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+E05G,E05,2,2208,Electrical and Electronic Engineering,Engineering,Low
+E21F,E21,1,1907,Geology,Earth and Planetary Sciences,Medium
+E21F,E21,2,2205,Civil and Structural Engineering,Engineering,Medium
+E21C,E21,1,1907,Geology,Earth and Planetary Sciences,Medium
+E21C,E21,2,2205,Civil and Structural Engineering,Engineering,Medium
+E02C,E02,1,2205,Civil and Structural Engineering,Engineering,Medium
+E02C,E02,2,2312,Water Science and Technology,Environmental Science,Medium
+F05D,F05,1,2202,Aerospace Engineering,Engineering,Low
+F05D,F05,2,2210,Mechanical Engineering,Engineering,Low
+F01D,F01,1,2202,Aerospace Engineering,Engineering,High
+F01D,F01,2,2210,Mechanical Engineering,Engineering,High
+F01D,F01,3,2102,Energy Engineering and Power Technology,Energy,High
+F02C,F02,1,2202,Aerospace Engineering,Engineering,High
+F02C,F02,2,2102,Energy Engineering and Power Technology,Energy,High
+F16L,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16L,F16,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F16H,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16H,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F16B,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16B,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F16D,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16D,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F21S,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21S,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F04D,F04,1,2210,Mechanical Engineering,Engineering,Medium
+F04D,F04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F21V,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21V,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F28D,F28,1,2102,Energy Engineering and Power Technology,Energy,High
+F28D,F28,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+F28D,F28,3,2210,Mechanical Engineering,Engineering,High
+F02K,F02,1,2202,Aerospace Engineering,Engineering,High
+F02K,F02,2,2102,Energy Engineering and Power Technology,Energy,High
+F28F,F28,1,2102,Energy Engineering and Power Technology,Energy,High
+F28F,F28,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+F28F,F28,3,2210,Mechanical Engineering,Engineering,High
+F16F,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16F,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F16C,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16C,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F02D,F02,1,2203,Automotive Engineering,Engineering,High
+F02D,F02,2,2103,Fuel Technology,Energy,High
+F02D,F02,3,2202,Aerospace Engineering,Engineering,High
+F01N,F01,1,2203,Automotive Engineering,Engineering,Medium
+F01N,F01,2,2310,Pollution,Environmental Science,Medium
+F17C,F17,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F17C,F17,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F17C,F17,3,2103,Fuel Technology,Energy,Medium
+F02M,F02,1,2203,Automotive Engineering,Engineering,High
+F02M,F02,2,2103,Fuel Technology,Energy,High
+F02M,F02,3,2202,Aerospace Engineering,Engineering,High
+F16K,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16K,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F02B,F02,1,2203,Automotive Engineering,Engineering,High
+F02B,F02,2,2103,Fuel Technology,Energy,High
+F02B,F02,3,2202,Aerospace Engineering,Engineering,High
+F24F,F24,1,2215,Building and Construction,Engineering,Medium
+F24F,F24,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F24F,F24,3,2210,Mechanical Engineering,Engineering,Medium
+F25B,F25,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F25B,F25,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+F21W,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21W,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F21Y,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21Y,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F04B,F04,1,2210,Mechanical Engineering,Engineering,Medium
+F04B,F04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F05B,F05,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,Low
+F05B,F05,2,2102,Energy Engineering and Power Technology,Energy,Low
+F16J,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16J,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F25J,F25,1,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+F25J,F25,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F01P,F01,1,2210,Mechanical Engineering,Engineering,Medium
+F01P,F01,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F24H,F24,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F24H,F24,2,2215,Building and Construction,Engineering,Medium
+F24H,F24,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F03D,F03,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+F03D,F03,2,2102,Energy Engineering and Power Technology,Energy,High
+F03D,F03,3,2202,Aerospace Engineering,Engineering,High
+F24D,F24,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F24D,F24,2,2215,Building and Construction,Engineering,Medium
+F24D,F24,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F24S,F24,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+F24S,F24,2,2102,Energy Engineering and Power Technology,Energy,High
+F15B,F15,1,2207,Control and Systems Engineering,Engineering,Medium
+F15B,F15,2,2210,Mechanical Engineering,Engineering,Medium
+F02N,F02,1,2203,Automotive Engineering,Engineering,High
+F02N,F02,2,2103,Fuel Technology,Energy,High
+F02N,F02,3,2202,Aerospace Engineering,Engineering,High
+F03B,F03,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F03B,F03,2,2312,Water Science and Technology,Environmental Science,Medium
+F25D,F25,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F25D,F25,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+F01M,F01,1,2210,Mechanical Engineering,Engineering,Medium
+F01M,F01,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F16M,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16M,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F24J,F24,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+F24J,F24,2,2102,Energy Engineering and Power Technology,Energy,High
+F04C,F04,1,2210,Mechanical Engineering,Engineering,Medium
+F04C,F04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F24C,F24,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F24C,F24,2,2215,Building and Construction,Engineering,Medium
+F24C,F24,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F03G,F03,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F02F,F02,1,2203,Automotive Engineering,Engineering,High
+F02F,F02,2,2103,Fuel Technology,Energy,High
+F02F,F02,3,2202,Aerospace Engineering,Engineering,High
+F42B,F42,1,2210,Mechanical Engineering,Engineering,Low
+F42B,F42,2,2505,Materials Chemistry,Materials Science,Low
+F23R,F23,1,2103,Fuel Technology,Energy,Medium
+F23R,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F41H,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41H,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F27D,F27,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+F27D,F27,2,2102,Energy Engineering and Power Technology,Energy,Low
+F01K,F01,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F01K,F01,2,2210,Mechanical Engineering,Engineering,Medium
+F01L,F01,1,2210,Mechanical Engineering,Engineering,Medium
+F01L,F01,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F16N,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16N,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F23D,F23,1,2103,Fuel Technology,Energy,Medium
+F23D,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F17D,F17,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F17D,F17,2,2103,Fuel Technology,Energy,Medium
+F27B,F27,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+F27B,F27,2,2102,Energy Engineering and Power Technology,Energy,Low
+F26B,F26,1,1508,Process Chemistry and Technology,Chemical Engineering,Low
+F26B,F26,2,2209,Industrial and Manufacturing Engineering,Engineering,Low
+F16G,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16G,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F41A,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41A,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F21K,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21K,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F02G,F02,1,2203,Automotive Engineering,Engineering,High
+F02G,F02,2,2103,Fuel Technology,Energy,High
+F02G,F02,3,2202,Aerospace Engineering,Engineering,High
+F23J,F23,1,2103,Fuel Technology,Energy,Medium
+F23J,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F23C,F23,1,2103,Fuel Technology,Energy,Medium
+F23C,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F41G,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41G,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F02P,F02,1,2203,Automotive Engineering,Engineering,High
+F02P,F02,2,2103,Fuel Technology,Energy,High
+F02P,F02,3,2202,Aerospace Engineering,Engineering,High
+F23G,F23,1,2103,Fuel Technology,Energy,Medium
+F23G,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F23L,F23,1,2103,Fuel Technology,Energy,Medium
+F23L,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F22B,F22,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F22B,F22,2,2210,Mechanical Engineering,Engineering,Medium
+F01C,F01,1,2210,Mechanical Engineering,Engineering,Medium
+F01C,F01,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F04F,F04,1,2210,Mechanical Engineering,Engineering,Medium
+F04F,F04,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F03C,F03,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F03C,F03,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F01B,F01,1,2210,Mechanical Engineering,Engineering,Medium
+F01B,F01,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F23N,F23,1,2103,Fuel Technology,Energy,Medium
+F23N,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F23K,F23,1,2103,Fuel Technology,Energy,Medium
+F23K,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F16S,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16S,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F24B,F24,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F24B,F24,2,2215,Building and Construction,Engineering,Medium
+F24B,F24,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F28C,F28,1,2102,Energy Engineering and Power Technology,Energy,High
+F28C,F28,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+F28C,F28,3,2210,Mechanical Engineering,Engineering,High
+F15D,F15,1,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F15D,F15,2,2210,Mechanical Engineering,Engineering,Medium
+F21L,F21,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+F21L,F21,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+F41J,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41J,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F42C,F42,1,2210,Mechanical Engineering,Engineering,Low
+F42C,F42,2,2505,Materials Chemistry,Materials Science,Low
+F41B,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41B,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F41F,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41F,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F24T,F24,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+F24T,F24,2,2102,Energy Engineering and Power Technology,Energy,High
+F28B,F28,1,2102,Energy Engineering and Power Technology,Energy,High
+F28B,F28,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+F28B,F28,3,2210,Mechanical Engineering,Engineering,High
+F42D,F42,1,2210,Mechanical Engineering,Engineering,Low
+F42D,F42,2,2505,Materials Chemistry,Materials Science,Low
+F23Q,F23,1,2103,Fuel Technology,Energy,Medium
+F23Q,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F23M,F23,1,2103,Fuel Technology,Energy,Medium
+F23M,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F28G,F28,1,2102,Energy Engineering and Power Technology,Energy,High
+F28G,F28,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,High
+F28G,F28,3,2210,Mechanical Engineering,Engineering,High
+F03H,F03,1,2202,Aerospace Engineering,Engineering,Low
+F03H,F03,2,3109,Statistical and Nonlinear Physics,Physics and Astronomy,Low
+F16P,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16P,F16,2,2211,Mechanics of Materials,Engineering,Medium
+F41C,F41,1,2210,Mechanical Engineering,Engineering,Low
+F41C,F41,2,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+F23B,F23,1,2103,Fuel Technology,Energy,Medium
+F23B,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F05C,F05,1,2202,Aerospace Engineering,Engineering,Low
+F05C,F05,2,2210,Mechanical Engineering,Engineering,Low
+F25C,F25,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F25C,F25,2,1508,Process Chemistry and Technology,Chemical Engineering,Medium
+F24V,F24,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F24V,F24,2,2215,Building and Construction,Engineering,Medium
+F24V,F24,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+F15C,F15,1,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+F15C,F15,2,2210,Mechanical Engineering,Engineering,Medium
+F22D,F22,1,2102,Energy Engineering and Power Technology,Energy,Medium
+F22D,F22,2,2210,Mechanical Engineering,Engineering,Medium
+F23H,F23,1,2103,Fuel Technology,Energy,Medium
+F23H,F23,2,2102,Energy Engineering and Power Technology,Energy,Medium
+F27M,F27,1,2209,Industrial and Manufacturing Engineering,Engineering,Low
+F27M,F27,2,2102,Energy Engineering and Power Technology,Energy,Low
+F16T,F16,1,2210,Mechanical Engineering,Engineering,Medium
+F16T,F16,2,2211,Mechanics of Materials,Engineering,Medium
+G06F,G06,1,1712,Software,Computer Science,Medium
+G06F,G06,2,1710,Information Systems,Computer Science,Medium
+G06F,G06,3,1709,Human-Computer Interaction,Computer Science,Medium
+G06F,G06,4,1708,Hardware and Architecture,Computer Science,Medium
+G01N,G01,1,1602,Analytical Chemistry,Chemistry,High
+G01N,G01,2,1607,Spectroscopy,Chemistry,High
+G01N,G01,3,2204,Biomedical Engineering,Engineering,High
+G01N,G01,4,1305,Biotechnology,"Biochemistry, Genetics and Molecular Biology",High
+G06Q,G06,1,1404,Management Information Systems,"Business, Management and Accounting",Medium
+G06Q,G06,2,1802,Information Systems and Management,Decision Sciences,Medium
+G06Q,G06,3,1710,Information Systems,Computer Science,Medium
+G02B,G02,1,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,High
+G02B,G02,2,2208,Electrical and Electronic Engineering,Engineering,High
+G06T,G06,1,1707,Computer Vision and Pattern Recognition,Computer Science,High
+G06T,G06,2,1704,Computer Graphics and Computer-Aided Design,Computer Science,High
+G06T,G06,3,1702,Artificial Intelligence,Computer Science,High
+G06K,G06,1,1707,Computer Vision and Pattern Recognition,Computer Science,Medium
+G06K,G06,2,1708,Hardware and Architecture,Computer Science,Medium
+G01R,G01,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+G01R,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G01S,G01,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+G01S,G01,2,1711,Signal Processing,Computer Science,Medium
+G06V,G06,1,1707,Computer Vision and Pattern Recognition,Computer Science,High
+G06V,G06,2,1704,Computer Graphics and Computer-Aided Design,Computer Science,High
+G06V,G06,3,1702,Artificial Intelligence,Computer Science,High
+G06N,G06,1,1702,Artificial Intelligence,Computer Science,High
+G06N,G06,2,1703,Computational Theory and Mathematics,Computer Science,High
+G01V,G01,1,1908,Geophysics,Earth and Planetary Sciences,Medium
+G01V,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G05D,G05,1,2207,Control and Systems Engineering,Engineering,High
+G05D,G05,2,2202,Aerospace Engineering,Engineering,High
+G05D,G05,3,1702,Artificial Intelligence,Computer Science,High
+G01C,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01C,G01,2,2208,Electrical and Electronic Engineering,Engineering,Medium
+G01C,G01,3,1908,Geophysics,Earth and Planetary Sciences,Medium
+G05B,G05,1,2207,Control and Systems Engineering,Engineering,High
+G05B,G05,2,1702,Artificial Intelligence,Computer Science,High
+G01M,G01,1,2210,Mechanical Engineering,Engineering,Medium
+G01M,G01,2,2211,Mechanics of Materials,Engineering,Medium
+G01M,G01,3,3105,Instrumentation,Physics and Astronomy,Medium
+G08G,G08,1,3313,Transportation,Social Sciences,Low
+G08G,G08,2,2207,Control and Systems Engineering,Engineering,Low
+G08G,G08,3,1705,Computer Networks and Communications,Computer Science,Low
+G01B,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01B,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01B,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G08B,G08,1,2213,"Safety, Risk, Reliability and Quality",Engineering,Low
+G08B,G08,2,1705,Computer Networks and Communications,Computer Science,Low
+G01D,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01D,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01D,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G07C,G07,1,1710,Information Systems,Computer Science,Low
+G07C,G07,2,2207,Control and Systems Engineering,Engineering,Low
+G01J,G01,1,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G01J,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G01J,G01,3,1607,Spectroscopy,Chemistry,Medium
+G01L,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01L,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01L,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G02C,G02,1,2731,Ophthalmology,Medicine,High
+G02C,G02,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,High
+G01F,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01F,G01,2,1507,Fluid Flow and Transfer Processes,Chemical Engineering,Medium
+G02F,G02,1,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,High
+G02F,G02,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+G09F,G09,1,2214,Media Technology,Engineering,Low
+G09F,G09,2,1709,Human-Computer Interaction,Computer Science,Low
+G01P,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01P,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01P,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G09G,G09,1,2208,Electrical and Electronic Engineering,Engineering,Low
+G09G,G09,2,1709,Human-Computer Interaction,Computer Science,Low
+G01K,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01K,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01K,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G03B,G03,1,2214,Media Technology,Engineering,Medium
+G03B,G03,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G09B,G09,1,3304,Education,Social Sciences,Low
+G09B,G09,2,1709,Human-Computer Interaction,Computer Science,Low
+G08C,G08,1,1705,Computer Networks and Communications,Computer Science,Low
+G08C,G08,2,2208,Electrical and Electronic Engineering,Engineering,Low
+G07F,G07,1,1710,Information Systems,Computer Science,Low
+G07F,G07,2,2207,Control and Systems Engineering,Engineering,Low
+G05G,G05,1,2210,Mechanical Engineering,Engineering,High
+G05G,G05,2,2207,Control and Systems Engineering,Engineering,High
+G01T,G01,1,3108,Radiation,Physics and Astronomy,Medium
+G01T,G01,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,Medium
+G01H,G01,1,3102,Acoustics and Ultrasonics,Physics and Astronomy,Medium
+G01H,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G05F,G05,1,2208,Electrical and Electronic Engineering,Engineering,High
+G05F,G05,2,2207,Control and Systems Engineering,Engineering,High
+G03F,G03,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+G03F,G03,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G01G,G01,1,3105,Instrumentation,Physics and Astronomy,Medium
+G01G,G01,2,1602,Analytical Chemistry,Chemistry,Medium
+G01G,G01,3,2208,Electrical and Electronic Engineering,Engineering,Medium
+G09C,G09,1,1710,Information Systems,Computer Science,Low
+G09C,G09,2,1705,Computer Networks and Communications,Computer Science,Low
+G04B,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G06G,G06,1,1708,Hardware and Architecture,Computer Science,Low
+G03H,G03,1,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G07B,G07,1,1710,Information Systems,Computer Science,Low
+G07B,G07,2,2207,Control and Systems Engineering,Engineering,Low
+G07D,G07,1,1710,Information Systems,Computer Science,Low
+G07D,G07,2,2207,Control and Systems Engineering,Engineering,Low
+G01W,G01,1,1902,Atmospheric Science,Earth and Planetary Sciences,Medium
+G01W,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G07G,G07,1,1710,Information Systems,Computer Science,Low
+G07G,G07,2,2207,Control and Systems Engineering,Engineering,Low
+G01Q,G01,1,3104,Condensed Matter Physics,Physics and Astronomy,Medium
+G01Q,G01,2,3105,Instrumentation,Physics and Astronomy,Medium
+G04G,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G04F,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G06M,G06,1,3105,Instrumentation,Physics and Astronomy,Low
+G04C,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G03G,G03,1,2214,Media Technology,Engineering,Medium
+G03G,G03,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G03G,G03,3,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+G04D,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G06E,G06,1,1702,Artificial Intelligence,Computer Science,Low
+G03C,G03,1,2214,Media Technology,Engineering,Medium
+G03C,G03,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G03C,G03,3,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+G06C,G06,1,1708,Hardware and Architecture,Computer Science,Low
+G04R,G04,1,3105,Instrumentation,Physics and Astronomy,Low
+G06J,G06,1,1708,Hardware and Architecture,Computer Science,Low
+G03D,G03,1,2214,Media Technology,Engineering,Medium
+G03D,G03,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,Medium
+G03D,G03,3,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+G09D,G09,1,1709,Human-Computer Interaction,Computer Science,Low
+G09D,G09,2,1710,Information Systems,Computer Science,Low
+G06D,G06,1,1708,Hardware and Architecture,Computer Science,Low
+G16H,G16,1,2718,Health Informatics,Medicine,Medium
+G16H,G16,2,1702,Artificial Intelligence,Computer Science,Medium
+G16H,G16,3,2739,"Public Health, Environmental and Occupational Health",Medicine,Medium
+G10K,G10,1,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G10K,G10,2,2208,Electrical and Electronic Engineering,Engineering,Low
+G11C,G11,1,1708,Hardware and Architecture,Computer Science,Medium
+G11C,G11,2,2208,Electrical and Electronic Engineering,Engineering,Medium
+G10L,G10,1,1711,Signal Processing,Computer Science,High
+G10L,G10,2,1702,Artificial Intelligence,Computer Science,High
+G11B,G11,1,1708,Hardware and Architecture,Computer Science,Medium
+G11B,G11,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+G16B,G16,1,1312,Molecular Biology,"Biochemistry, Genetics and Molecular Biology",Medium
+G16B,G16,2,1303,Biochemistry,"Biochemistry, Genetics and Molecular Biology",Medium
+G16B,G16,3,1702,Artificial Intelligence,Computer Science,Medium
+G10H,G10,1,1210,Music,Arts and Humanities,Low
+G10H,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G10D,G10,1,1210,Music,Arts and Humanities,Low
+G10D,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G16Y,G16,1,1705,Computer Networks and Communications,Computer Science,Medium
+G16Y,G16,2,1710,Information Systems,Computer Science,Medium
+G16C,G16,1,1606,Physical and Theoretical Chemistry,Chemistry,Medium
+G16C,G16,2,1702,Artificial Intelligence,Computer Science,Medium
+G12B,G12,1,3105,Instrumentation,Physics and Astronomy,Low
+G16Z,G16,1,1710,Information Systems,Computer Science,Medium
+G10G,G10,1,1210,Music,Arts and Humanities,Low
+G10G,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G10C,G10,1,1210,Music,Arts and Humanities,Low
+G10C,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G10F,G10,1,1210,Music,Arts and Humanities,Low
+G10F,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G10B,G10,1,1210,Music,Arts and Humanities,Low
+G10B,G10,2,3102,Acoustics and Ultrasonics,Physics and Astronomy,Low
+G21C,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21C,G21,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,High
+G21C,G21,3,3108,Radiation,Physics and Astronomy,High
+G21F,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21F,G21,2,3108,Radiation,Physics and Astronomy,High
+G21D,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21D,G21,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,High
+G21D,G21,3,3108,Radiation,Physics and Astronomy,High
+G21K,G21,1,3108,Radiation,Physics and Astronomy,High
+G21K,G21,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,High
+G21G,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21G,G21,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,High
+G21G,G21,3,3108,Radiation,Physics and Astronomy,High
+G21B,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21B,G21,2,3109,Statistical and Nonlinear Physics,Physics and Astronomy,High
+G21H,G21,1,2104,Nuclear Energy and Engineering,Energy,High
+G21H,G21,2,3106,Nuclear and High Energy Physics,Physics and Astronomy,High
+G21H,G21,3,3108,Radiation,Physics and Astronomy,High
+H04L,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04L,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04L,H04,3,1711,Signal Processing,Computer Science,High
+H04W,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04W,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04W,H04,3,1711,Signal Processing,Computer Science,High
+H01L,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01L,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H04N,H04,1,2214,Media Technology,Engineering,High
+H04N,H04,2,1707,Computer Vision and Pattern Recognition,Computer Science,High
+H04N,H04,3,1711,Signal Processing,Computer Science,High
+H01M,H01,1,1603,Electrochemistry,Chemistry,High
+H01M,H01,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+H01M,H01,3,2505,Materials Chemistry,Materials Science,High
+H04B,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04B,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04B,H04,3,1711,Signal Processing,Computer Science,High
+H02K,H02,1,2208,Electrical and Electronic Engineering,Engineering,High
+H02K,H02,2,2210,Mechanical Engineering,Engineering,High
+H02J,H02,1,2102,Energy Engineering and Power Technology,Energy,High
+H02J,H02,2,2208,Electrical and Electronic Engineering,Engineering,High
+H02J,H02,3,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+H05K,H05,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+H01R,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01R,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H05B,H05,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+H05B,H05,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,Medium
+H01H,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01H,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H01Q,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01Q,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H04M,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04M,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04M,H04,3,1711,Signal Processing,Computer Science,High
+H02G,H02,1,2102,Energy Engineering and Power Technology,Energy,High
+H02G,H02,2,2208,Electrical and Electronic Engineering,Engineering,High
+H10F,H10,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+H10F,H10,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H02M,H02,1,2208,Electrical and Electronic Engineering,Engineering,High
+H02M,H02,2,2102,Energy Engineering and Power Technology,Energy,High
+H10D,H10,1,2208,Electrical and Electronic Engineering,Engineering,High
+H10D,H10,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H03K,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03K,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H10N,H10,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H10N,H10,2,2208,Electrical and Electronic Engineering,Engineering,High
+H01B,H01,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H01B,H01,2,2208,Electrical and Electronic Engineering,Engineering,High
+H02P,H02,1,2207,Control and Systems Engineering,Engineering,High
+H02P,H02,2,2208,Electrical and Electronic Engineering,Engineering,High
+H02H,H02,1,2102,Energy Engineering and Power Technology,Energy,High
+H02H,H02,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04J,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04J,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04J,H04,3,1711,Signal Processing,Computer Science,High
+H02S,H02,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+H02S,H02,2,2102,Energy Engineering and Power Technology,Energy,High
+H01F,H01,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H01F,H01,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04R,H04,1,3102,Acoustics and Ultrasonics,Physics and Astronomy,High
+H04R,H04,2,1711,Signal Processing,Computer Science,High
+H03M,H03,1,1711,Signal Processing,Computer Science,High
+H03M,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H01S,H01,1,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,High
+H01S,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H04Q,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04Q,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04Q,H04,3,1711,Signal Processing,Computer Science,High
+H02B,H02,1,2102,Energy Engineering and Power Technology,Energy,High
+H02B,H02,2,2208,Electrical and Electronic Engineering,Engineering,High
+H10H,H10,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H10H,H10,2,3107,"Atomic and Molecular Physics, and Optics",Physics and Astronomy,High
+H01J,H01,1,3105,Instrumentation,Physics and Astronomy,High
+H01J,H01,2,3104,Condensed Matter Physics,Physics and Astronomy,High
+H10K,H10,1,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H10K,H10,2,2505,Materials Chemistry,Materials Science,High
+H03H,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03H,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H01G,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01G,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H03F,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03F,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H01P,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01P,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H10B,H10,1,2208,Electrical and Electronic Engineering,Engineering,High
+H10B,H10,2,1708,Hardware and Architecture,Computer Science,High
+H04H,H04,1,2214,Media Technology,Engineering,High
+H04H,H04,2,1705,Computer Networks and Communications,Computer Science,High
+H02N,H02,1,2208,Electrical and Electronic Engineering,Engineering,High
+H02N,H02,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H05H,H05,1,3109,Statistical and Nonlinear Physics,Physics and Astronomy,Low
+H05H,H05,2,3104,Condensed Matter Physics,Physics and Astronomy,Low
+H04S,H04,1,3102,Acoustics and Ultrasonics,Physics and Astronomy,High
+H04S,H04,2,1711,Signal Processing,Computer Science,High
+H03L,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03L,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H03G,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03G,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H04K,H04,1,1705,Computer Networks and Communications,Computer Science,High
+H04K,H04,2,2208,Electrical and Electronic Engineering,Engineering,High
+H04K,H04,3,1711,Signal Processing,Computer Science,High
+H03B,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03B,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H01C,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01C,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H01T,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01T,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H03D,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03D,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H05G,H05,1,2741,"Radiology, Nuclear Medicine and Imaging",Medicine,Medium
+H05G,H05,2,3108,Radiation,Physics and Astronomy,Medium
+H03J,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03J,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H03C,H03,1,2208,Electrical and Electronic Engineering,Engineering,High
+H03C,H03,2,1705,Computer Networks and Communications,Computer Science,High
+H05F,H05,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+H01K,H01,1,2208,Electrical and Electronic Engineering,Engineering,High
+H01K,H01,2,2504,"Electronic, Optical and Magnetic Materials",Materials Science,High
+H05C,H05,1,2208,Electrical and Electronic Engineering,Engineering,Medium
+Y02E,Y02,1,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+Y02E,Y02,2,2102,Energy Engineering and Power Technology,Energy,High
+Y02T,Y02,1,2203,Automotive Engineering,Engineering,High
+Y02T,Y02,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,High
+Y02P,Y02,1,2209,Industrial and Manufacturing Engineering,Engineering,Medium
+Y02P,Y02,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium
+Y02A,Y02,1,2306,Global and Planetary Change,Environmental Science,Medium
+Y02A,Y02,2,2312,Water Science and Technology,Environmental Science,Medium
+Y02A,Y02,3,1102,Agronomy and Crop Science,Agricultural and Biological Sciences,Medium
+Y02B,Y02,1,2215,Building and Construction,Engineering,Medium
+Y02B,Y02,2,2102,Energy Engineering and Power Technology,Energy,Medium
+Y02W,Y02,1,2311,Waste Management and Disposal,Environmental Science,Medium
+Y02W,Y02,2,2305,Environmental Engineering,Environmental Science,Medium
+Y02D,Y02,1,1705,Computer Networks and Communications,Computer Science,Medium
+Y02D,Y02,2,1708,Hardware and Architecture,Computer Science,Medium
+Y04S,Y04,1,2102,Energy Engineering and Power Technology,Energy,Medium
+Y04S,Y04,2,2207,Control and Systems Engineering,Engineering,Medium
+Y02C,Y02,1,2305,Environmental Engineering,Environmental Science,Medium
+Y02C,Y02,2,2105,"Renewable Energy, Sustainability and the Environment",Energy,Medium

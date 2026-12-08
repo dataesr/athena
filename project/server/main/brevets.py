@@ -18,7 +18,8 @@ import pandas as pd
 from .affiliations import (ENTITE_AVEC_COMPOSANTES, RNSR_RE, ROR_RE, composantes_ror, etablissements_ror,
                            rattacher_structures)
 from .common import telecharger
-from .config import DATA_DIR, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR, REFERENTIEL_DIR
+from .config import BREVETS_CPC_TOPICS_PATH, DATA_DIR, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR, REFERENTIEL_DIR, TOPICS_PATH
+from .disciplines import load_mapping
 from .referentiel import (
     _VERSION_TUTELLES,
     composantes_paysage_path,
@@ -569,6 +570,40 @@ def rattacher_deposants(normalise, sortie, ref_dir, data_dir):
     return meta
 
 
+def _correspondance_cpc():
+    cpc = pd.read_csv(BREVETS_CPC_TOPICS_PATH, dtype=str, encoding="utf-8-sig").fillna("")
+    colonnes = {"cpc_subclass", "openalex_subfield_id", "openalex_subfield", "openalex_field"}
+    manquantes = colonnes - set(cpc.columns)
+    if manquantes or cpc.empty:
+        raise ValueError(f"Correspondance CPC vide ou colonnes absentes : {sorted(manquantes)}")
+    for col in colonnes:
+        cpc[col] = cpc[col].str.strip()
+    if (cpc[list(colonnes)] == "").any().any():
+        raise ValueError("Correspondance CPC : sous-classe ou sous-domaine manquant")
+
+    raw = json.loads(Path(TOPICS_PATH).read_text(encoding="utf-8"))
+    topics = pd.DataFrame(raw["topics"] if isinstance(raw, dict) else raw)
+    if not {"topic_id", "subfield", "field"} <= set(topics.columns):
+        raise ValueError("Nomenclature ERC : topic_id, subfield et field sont requis")
+    topics["topic_id"] = topics["topic_id"].astype("string").str.strip().str.extract(r"([^/]+)$")[0].str.upper()
+    topics = topics.merge(load_mapping(TOPICS_PATH)[["topic_id", "discipline_code"]], on="topic_id",
+                          how="left", validate="many_to_one")
+    if topics["discipline_code"].isna().any():
+        raise ValueError("Nomenclature ERC : topic sans panel")
+    # OpenAlex appelle le sous-domaine 2736 « Pharmacology » dans le JSON ERC.
+    cpc.loc[(cpc["openalex_subfield_id"] == "2736") & (cpc["openalex_field"] == "Medicine")
+            & (cpc["openalex_subfield"] == "Pharmacology (medical)"), "openalex_subfield"] = "Pharmacology"
+    jointure = cpc.merge(topics, left_on=["openalex_subfield", "openalex_field"],
+                         right_on=["subfield", "field"], how="left")
+    absents = jointure[jointure["discipline_code"].isna()][
+        ["openalex_subfield_id", "openalex_subfield", "openalex_field"]
+    ].drop_duplicates().sort_values("openalex_subfield_id").to_dict("records")
+    panels = jointure.dropna(subset=["discipline_code"])[["cpc_subclass", "discipline_code"]].drop_duplicates()
+    if panels.empty:
+        raise ValueError("Aucun panel ERC correspondant aux sous-domaines CPC")
+    return panels, absents
+
+
 def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
     """Calcule les indicateurs science-brevet à partir des entrées complètes."""
     normalise, rattachement, data_dir = map(Path, (normalise, rattachement, data_dir))
@@ -591,6 +626,7 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
             or meta_ratt.get("empreintes_tables", {}).get("brevets_deposants_entites") != _empreinte(fichier_entites)
             or meta_ratt.get("acteurs_sha256") != _empreinte(fichiers["acteurs"])):
         raise ValueError("Rattachement absent ou incohérent : relancer rattacher_deposants")
+    panels_cpc, sous_domaines_absents = _correspondance_cpc()
     sortie.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="brevets_indicateurs_", dir=sortie.parent) as tmp:
         resultat = Path(tmp) / "resultat"
@@ -599,6 +635,7 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
             for nom, path in fichiers.items():
                 con.read_parquet(str(path)).create_view(nom)
             con.read_parquet(str(fichier_entites)).create_view("rattachements")
+            con.register("panels_cpc", panels_cpc)
             con.execute("""
                 CREATE TEMP TABLE dates_familles AS
                 SELECT famille_id, year(min(try_cast(substr(date_depot, 1, 10) AS DATE)))::INTEGER AS annee
@@ -627,20 +664,37 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                   AND trim(doi_source) <> ''
             """)
             con.execute("""
+                CREATE TEMP TABLE panels_familles AS
+                SELECT c.famille_id, list_sort(list(DISTINCT p.discipline_code)) AS panels_erc_candidats
+                FROM cpc c JOIN panels_cpc p ON upper(trim(c.ss_classe)) = upper(p.cpc_subclass)
+                WHERE c.famille_id IS NOT NULL GROUP BY c.famille_id
+            """)
+            con.execute("""
                 CREATE TEMP TABLE base AS
-                SELECT e.*, NULL::VARCHAR AS cpc_code FROM familles_entites e
+                SELECT e.*, NULL::VARCHAR AS cpc_code,
+                       coalesce(p.panels_erc_candidats, []::VARCHAR[]) AS panels_erc_candidats
+                FROM familles_entites e LEFT JOIN panels_familles p USING (famille_id)
                 UNION ALL
-                SELECT DISTINCT e.*, c.ss_classe AS cpc_code
+                SELECT DISTINCT e.*, c.ss_classe AS cpc_code,
+                       coalesce(p.panels_erc_candidats, []::VARCHAR[]) AS panels_erc_candidats
                 FROM familles_entites e JOIN cpc c USING (famille_id)
+                LEFT JOIN panels_familles p USING (famille_id)
             """)
             con.execute("""
                 CREATE TEMP TABLE effectifs AS
-                SELECT b.entite_id, b.entite_type, b.annee, b.cpc_code,
+                SELECT b.entite_id, b.entite_type, b.annee, b.cpc_code, b.panels_erc_candidats,
                        count(DISTINCT b.famille_id) AS nb_familles,
                        count(DISTINCT b.famille_id) FILTER (WHERE d.doi IS NOT NULL) AS nb_familles_avec_science,
                        count(DISTINCT d.doi) AS nb_dois
                 FROM base b LEFT JOIN dois d USING (famille_id)
-                GROUP BY 1,2,3,4
+                GROUP BY 1,2,3,4,5
+            """)
+            con.execute("""
+                CREATE TEMP TABLE reference_france AS
+                SELECT b.annee, count(DISTINCT b.famille_id) AS nb_familles,
+                       count(DISTINCT b.famille_id) FILTER (WHERE d.doi IS NOT NULL) AS nb_familles_avec_science
+                FROM base b LEFT JOIN dois d USING (famille_id)
+                WHERE b.entite_id = 'FR' AND b.cpc_code IS NULL GROUP BY b.annee
             """)
             con.execute("""
                 CREATE TEMP TABLE science_sortie AS
@@ -653,14 +707,26 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                        f.nb_familles AS nb_familles_reference,
                        f.nb_familles_avec_science AS nb_familles_avec_science_reference,
                        'provisoire' AS statut
-                FROM effectifs e JOIN effectifs f ON f.entite_id = 'FR' AND f.annee = e.annee
-                     AND f.cpc_code IS NULL
+                FROM effectifs e JOIN reference_france f ON f.annee = e.annee
             """)
             controles = {
                 "familles_sans_date": con.execute(
                     "SELECT count(*) FROM familles f LEFT JOIN dates_familles d USING(famille_id) WHERE d.annee IS NULL"
                 ).fetchone()[0],
                 "familles_france_avec_date": con.execute("SELECT count(*) FROM france").fetchone()[0],
+                "familles_france_avec_panels_candidats": con.execute(
+                    "SELECT count(*) FROM france f JOIN panels_familles p USING (famille_id)"
+                ).fetchone()[0],
+                "cpc_france_sans_correspondance": dict(con.execute("""
+                    SELECT c.ss_classe, count(DISTINCT c.famille_id)
+                    FROM cpc c JOIN france f USING (famille_id)
+                    ANTI JOIN panels_cpc p ON upper(trim(c.ss_classe)) = upper(p.cpc_subclass)
+                    GROUP BY c.ss_classe ORDER BY c.ss_classe
+                """).fetchall()),
+                "sous_domaines_sans_topic_erc": sous_domaines_absents,
+                "correspondance_cpc": {"fichier": str(BREVETS_CPC_TOPICS_PATH),
+                                       "sha256": _empreinte(Path(BREVETS_CPC_TOPICS_PATH))},
+                "topics_erc": {"fichier": str(TOPICS_PATH), "sha256": _empreinte(Path(TOPICS_PATH))},
             }
             if not controles["familles_france_avec_date"]:
                 raise ValueError("Aucune famille avec déposant français et date de dépôt valide")
@@ -673,6 +739,8 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                 "Année : première date de dépôt disponible dans la famille, pas une date de priorité.",
                 "Liens DOI scanR utilisés tels quels ; leur origine comme citation reste à confirmer.",
                 "RSI : taux de la catégorie divisé par le taux de l'ensemble des familles France de l'année.",
+                "Panels ERC candidats : union des panels des topics de tous les sous-domaines OpenAlex "
+                "associés aux sous-classes CPC de la famille ; tous rangs et niveaux de confiance confondus.",
             ],
         }
         (resultat / "brevets_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n",

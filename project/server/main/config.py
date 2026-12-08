@@ -242,6 +242,7 @@ STARTUPS_ESR_DATASET = "fr-esr-startup-esr-france"
 STARTUPS_BPI_DATASET = "fr-bpi-data-perimetres-startups"
 STARTUPS_BPI_INFOS_DATASET = "fr-bpi-data-infos-entreprises"
 STARTUPS_BPI_TOPICS_PATH = "topics/bpi_secteur_openalex_topics.csv"
+BREVETS_CPC_TOPICS_PATH = "topics/cpc_openalex_topics.csv"
 
 # --- Horizon Europe (horizon.py) --------------------------------------------------
 # Participations aux projets Horizon Europe, deux jeux de même structure (une ligne par
