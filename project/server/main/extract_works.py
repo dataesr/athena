@@ -9,7 +9,7 @@ automatiquement s'il manque), on lit UNIQUEMENT les sous-colonnes utiles, on fil
 deux petits fichiers locaux :
 
   <data_dir>/works/<partition>__<part>.parquet      une ligne par article
-      work_id, year, type, topic_id, source_id, source_type, issn_l, issn,
+      work_id, doi, year, type, topic_id, source_id, source_type, issn_l, issn,
       cited_by_count, counts_by_year, oa_pct, oa_top10, countries
 
   <data_dir>/work_inst/<partition>__<part>.parquet  une ligne par (article, institution)
@@ -96,6 +96,7 @@ def _sql_extract(url: str, annee_min: int, types: tuple) -> str:
     return f"""
     SELECT
         {_short('id')}                                  AS work_id,
+        regexp_replace(lower(doi), '^https?://(dx\\.)?doi\\.org/', '') AS doi,
         publication_year::SMALLINT                      AS year,
         type,
         {_short('primary_topic.id')}                    AS topic_id,

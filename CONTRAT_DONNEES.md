@@ -456,7 +456,7 @@ Lauréats sans année : écartés (`prix_meta.controles.nb_laureats_sans_annee`)
 | `annee_min`, `annee_max`                                  | première et dernière année présentes                                 |
 | `groupes`                                                 | codes des groupes de `prix_meta.groupes` auxquels le prix appartient |
 
-### `startups` — créations annuelles de startups (pilote)
+### `startups` — créations annuelles de startups
 
 Publiée uniquement après l'étape facultative `startups`. Le jeu ESR
 est identifié par SIREN ; les structures liées sont résolues par la règle
@@ -613,6 +613,33 @@ s'additionnent pas : recalculer les taux après regroupement des familles.
 Le dénominateur de référence RSI reste l'ensemble France de l'année.
 La publication exige le nouveau schéma : recalculer et republier les brevets
 et adapter les consommateurs qui supposaient une ligne unique par CPC.
+
+#### Autres collections brevets
+
+| Collection | Grain et mesure |
+|---|---|
+| `brevets_science_panels` | Comme `brevets_science`, ventilé par panel ERC candidat et CPC ; panels multiples non additifs. |
+| `brevets_portee` | Entité × année × CPC ; familles et part ayant plusieurs offices distincts. C'est un proxy de portée, pas un nombre de pays protégés. |
+| `brevets_technologies` | Entité × année × CPC ; spécialisation relative à la France et à l'export ScanR, avec croissance observée sur cinq ans. |
+| `brevets_technologies_panels` | Entité × année × panel ERC candidat ; nombre de familles et RTA technologique comparée à la France et à l'export ScanR. |
+| `brevets_alignement` | Sortie conditionnelle, lorsque les effectifs bibliométriques par panel sont disponibles : RTA scientifique et technologique par entité × année × panel, toutes deux relatives à la France. |
+| `brevets_publications` | Sortie conditionnelle, lorsque l'extraction OpenAlex contient des DOI : publications reliées à une famille brevet par DOI unique, par entité française × année × panel ; part des publications de l'extraction avec un tel lien. |
+| `brevets_nouveaute` | Entité × année ; familles ayant une combinaison de deux CPC observée pour la première fois dans l'historique de l'export. |
+| `brevets_inventeurs` | Entité × année × pays inventeur × pays déposant ; les paires et panels peuvent se recouper. |
+
+Pour `brevets_publications`, une correspondance DOI n'établit pas à elle seule
+que le lien ScanR représente une citation. Les DOI OpenAlex correspondant à
+plusieurs works sont exclus et comptabilisés dans les contrôles. Le
+dénominateur est limité aux works OpenAlex extraits, classés et rattachés à
+l'entité française dans la même année et le même panel. La publication ne
+contient ni DOI ni identifiant de work.
+
+`brevets_alignement` ne constitue pas un indice causal : il compare des RTA
+technologiques et scientifiques ayant des univers et des règles de comptage
+différents. Les séries de croissance et de nouveauté décrivent l'historique
+observé de l'export, pas l'intégralité des brevets mondiaux. Les indicateurs
+de citations reçues par brevet et de statut public/privé ne sont pas calculés,
+car les champs nécessaires ne sont pas disponibles.
 
 #### `brevets_meta` — provenance et contrôles
 
@@ -987,5 +1014,5 @@ db.prix_effectifs_<version>.aggregate([
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |
 | Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                                        |
-| Innovation : brevets  | `brevet.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/brevets_science.parquet`, `brevets_meta.json` ; publication facultative des collections `brevets_science` et `brevets_meta` et mise à jour de `entites` |
+| Innovation : brevets  | `brevets.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/` : sorties brevets science, technologies, panel ERC et métadonnées ; publication facultative des agrégats par `publish()` et mise à jour de `entites` |
 | 7                     | `publish.publish()` puis `publish.publish_mongo()`                                                                                   | `publication/panel_erc/*.jsonl.gz` puis MongoDB                                                                                                                                          |

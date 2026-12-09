@@ -33,8 +33,17 @@ CONTRAT_DONNEES.md. Résumé :
   viviers_chercheurs       un document par chercheur actif (si VIVIER_PUBLIER_CHERCHEURS)
   viviers_meta             un document : période, paramètres, contrôles, textes de méthode
   startups                 créations de startups par entité, année et secteurs
+  startups_panels          créations de startups par panel ERC candidat (non additives)
   startups_meta            un document : sources, années, méthode et contrôles
   brevets_science          effectifs de familles et RSI par entité, année et CPC
+  brevets_science_panels   mêmes mesures ventilées par panel ERC candidat (non additives)
+  brevets_portee           familles par offices de protection
+  brevets_technologies     spécialisation et dynamique par CPC
+  brevets_technologies_panels spécialisation technologique par panel ERC candidat
+  brevets_alignement       spécialisation scientifique et technologique par panel ERC
+  brevets_publications     publications OpenAlex reliées aux brevets par DOI
+  brevets_nouveaute        familles avec combinaison CPC inédite dans l'export
+  brevets_inventeurs       pays des inventeurs et déposants par famille
   brevets_meta              un document : sources, méthode et contrôles
 
 1. publish()          écrit <DATA_DIR>/publication/<nomenclature>/<collection>.jsonl.gz
@@ -91,8 +100,17 @@ COLLECTIONS = [
     "viviers_chercheurs",
     "viviers_meta",
     "startups",
+    "startups_panels",
     "startups_meta",
     "brevets_science",
+    "brevets_science_panels",
+    "brevets_portee",
+    "brevets_technologies",
+    "brevets_technologies_panels",
+    "brevets_alignement",
+    "brevets_publications",
+    "brevets_nouveaute",
+    "brevets_inventeurs",
     "brevets_meta",
 ]
 
@@ -140,10 +158,36 @@ INDEX = {
                            [("chercheur_id", 1)], [("orcid", 1)]],
     "viviers_meta": [],
     "startups": [[("entite_id", 1), ("annee", 1)], [("entite_type", 1), ("annee", 1)]],
+    "startups_panels": [
+        [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
+        [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
+    ],
     "startups_meta": [],
     "brevets_science": [
         [("entite_id", 1), ("annee", 1), ("cpc_code", 1)],
         [("entite_type", 1), ("annee", 1)],
+    ],
+    "brevets_science_panels": [
+        [("entite_id", 1), ("annee", 1), ("discipline_code", 1), ("cpc_code", 1)],
+        [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
+    ],
+    "brevets_portee": [[("entite_id", 1), ("annee", 1), ("cpc_code", 1)]],
+    "brevets_technologies": [[("entite_id", 1), ("annee", 1), ("cpc_code", 1)]],
+    "brevets_technologies_panels": [
+        [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
+        [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
+    ],
+    "brevets_alignement": [
+        [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
+        [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
+    ],
+    "brevets_publications": [
+        [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
+        [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
+    ],
+    "brevets_nouveaute": [[("entite_id", 1), ("annee", 1)]],
+    "brevets_inventeurs": [
+        [("entite_id", 1), ("annee", 1), ("pays_inventeur", 1), ("pays_deposant", 1)],
     ],
     "brevets_meta": [],
 }
@@ -368,6 +412,25 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             raise ValueError(f"Entités startups absentes du registre entites : {sorted(manquants)}")
         tables["startups"] = effectifs
         tables["startups_meta"] = startups_meta
+        f_panels = innovation / "startups_panels.parquet"
+        if f_panels.exists():
+            startups_panels = sql(f"SELECT * FROM read_parquet('{f_panels}')")
+            colonnes = {
+                "entite_type", "entite_id", "annee", "discipline_code", "nb_startups", "unite", "statut",
+            }
+            if set(startups_panels.columns) != colonnes:
+                raise ValueError(f"Schéma startups_panels inattendu : colonnes absentes "
+                                 f"{sorted(colonnes - set(startups_panels.columns))}, supplémentaires "
+                                 f"{sorted(set(startups_panels.columns) - colonnes)}")
+            if startups_meta.get("empreinte_panels_sha256") != empreinte_fichier(f_panels):
+                raise ValueError("Sorties startups_panels incohérentes : relancer compute_startups()")
+            ids_panels = set(startups_panels["entite_id"])
+            manquants = ids_panels - set(tables["entites"]["entite_id"])
+            if manquants:
+                raise ValueError(f"Entités startups_panels absentes du registre entites : {sorted(manquants)}")
+            tables["startups_panels"] = startups_panels
+        elif verbose:
+            print(f"{f_panels} absent : ventilation ERC des startups non publiée")
     elif (innovation / "startups_effectifs.parquet").exists():
         raise ValueError("Anciennes sorties startups : relancer compute_startups() avant publication")
     elif verbose:
@@ -382,6 +445,50 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             "nb_familles_avec_science_reference", "statut",
         ],
     }
+    noms_brevets_complementaires = {
+        "brevets_science_panels": [
+            "entite_id", "entite_type", "annee", "cpc_code", "discipline_code", "nb_familles",
+            "nb_familles_avec_science", "nb_dois", "perimetre", "taux_science", "intensite_npr",
+            "rsi", "nb_familles_reference", "nb_familles_avec_science_reference", "statut",
+        ],
+        "brevets_portee": [
+            "entite_id", "entite_type", "annee", "cpc_code", "panels_erc_candidats",
+            "nb_familles", "nb_familles_multi_offices", "part_familles_multi_offices",
+        ],
+        "brevets_technologies": [
+            "entite_id", "entite_type", "annee", "cpc_code", "panels_erc_candidats", "nb_familles",
+            "nb_familles_source_cpc", "nb_familles_france_cpc", "nb_familles_source",
+            "nb_familles_france", "nb_familles_entite", "part_portefeuille", "part_france",
+            "part_source_scanr", "rta_france", "rta_source_scanr", "croissance_source_5ans",
+            "croissance_france_5ans",
+        ],
+        "brevets_technologies_panels": [
+            "entite_id", "entite_type", "annee", "discipline_code", "nb_familles_panel",
+            "nb_familles_france_panel", "nb_familles_source_panel", "nb_familles_classees",
+            "nb_familles_france_classees", "nb_familles_source_classees", "rta_source_scanr",
+            "rta_france",
+        ],
+        "brevets_alignement": [
+            "entite_id", "entite_type", "annee", "discipline_code", "nb_publications",
+            "nb_publications_entite", "nb_publications_france_panel", "nb_publications_france",
+            "nb_familles_brevets", "nb_familles_brevets_entite", "specialisation_technologique",
+            "specialisation_scientifique",
+        ],
+        "brevets_publications": [
+            "entite_type", "entite_id", "annee", "discipline_code", "nb_publications",
+            "nb_publications_avec_brevet", "nb_familles_avec_lien_bibliographique",
+            "part_publications_avec_brevet",
+        ],
+        "brevets_nouveaute": [
+            "entite_id", "entite_type", "annee", "panels_erc_candidats",
+            "nb_familles_avec_combinaison_cpc", "nb_familles_combinaison_inedite",
+            "part_familles_combinaison_inedite",
+        ],
+        "brevets_inventeurs": [
+            "entite_id", "entite_type", "annee", "pays_inventeur", "pays_deposant",
+            "panels_erc_candidats", "nb_familles",
+        ],
+    }
     if (brevets / "brevets_science.parquet").exists():
         attendus = [brevets / f"{nom}.parquet" for nom in noms_brevets]
         attendus.append(brevets / "brevets_meta.json")
@@ -390,6 +497,19 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             raise FileNotFoundError("Sorties brevets incomplètes : " + ", ".join(map(str, absents)))
         for nom, colonnes in noms_brevets.items():
             path = brevets / f"{nom}.parquet"
+            schema = {row[0] for row in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{path}')").fetchall()}
+            if schema != set(colonnes):
+                raise ValueError(f"Schéma {nom} inattendu : colonnes absentes "
+                                 f"{sorted(set(colonnes) - schema)}, supplémentaires {sorted(schema - set(colonnes))}")
+            tables[nom] = sql(f"SELECT {', '.join(colonnes)} FROM read_parquet('{path}')")
+            if tables[nom][["entite_id", "entite_type"]].isna().any().any():
+                raise ValueError(f"{nom} contient des identifiants d'entité absents")
+        for nom, colonnes in noms_brevets_complementaires.items():
+            path = brevets / f"{nom}.parquet"
+            if not path.is_file():
+                if verbose:
+                    print(f"{path} absent : {nom} non publié (relancer compute_brevets())")
+                continue
             schema = {row[0] for row in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{path}')").fetchall()}
             if schema != set(colonnes):
                 raise ValueError(f"Schéma {nom} inattendu : colonnes absentes "

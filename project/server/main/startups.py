@@ -1,4 +1,4 @@
-"""Pilote Innovation : créations annuelles de startups liées à l'ESR."""
+"""Indicateurs de créations annuelles de startups liées à l'ESR."""
 
 import csv
 import datetime as dt
@@ -406,7 +406,7 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
             "Les secteurs BPI décrivent l'instantané BPI, pas nécessairement l'année de création.",
             "Absences et conflits restent distincts des secteurs renseignés, dont Non sectorisée.",
             "Une startup compte une fois par établissement lié ; les établissements ne sont pas additifs.",
-            "Les secteurs économiques ne sont pas des disciplines ERC.",
+            "Les secteurs économiques ne sont pas des disciplines ERC ; leur correspondance vers les topics fournit seulement des panels candidats.",
         ],
     }
     controles_infos.update({
@@ -434,7 +434,52 @@ def _enrichir_secteurs(enregistrements, paires, effectifs_base, frame, classific
             "Panels candidats exploratoires, non une discipline scientifique démontrée ; non additifs.",
         ],
     }
-    return effectifs, meta
+    effectifs_panels = _effectifs_panels(enrichis, paires, effectifs_base)
+    controles_infos["nb_siren_esr_avec_panels_candidats"] = int(
+        sum(bool(row["panels_erc_candidats"]) for row in enrichis)
+    )
+    meta["infos_entreprises"]["methode"].append(
+        "Les effectifs par panel répètent une startup associée à plusieurs panels candidats ; ils ne sont pas additifs."
+    )
+    return effectifs, meta, effectifs_panels
+
+
+def _effectifs_panels(enrichis, paires, effectifs_base):
+    """Agrège les créations selon les panels ERC candidats de la classification BPI."""
+    par_siren = {row["siren"]: row for row in enrichis}
+    rattachements = set()
+    for row in enrichis:
+        if row["panels_erc_candidats"]:
+            rattachements.update(
+                ("pays", "FR", row["annee"], panel, row["siren"])
+                for panel in row["panels_erc_candidats"]
+            )
+    for entite_type, entite_id, siren, annee in paires:
+        row = par_siren[siren]
+        # Un SIREN multi-classé est compté dans chaque panel candidat :
+        # les ventilations ERC ne s'additionnent donc pas.
+        rattachements.update(
+            (entite_type, entite_id, annee, panel, siren)
+            for panel in row["panels_erc_candidats"]
+        )
+    groupes = {}
+    for entite_type, entite_id, annee, panel, siren in rattachements:
+        groupes.setdefault((entite_type, entite_id, annee, panel), set()).add(siren)
+    statuts = effectifs_base.set_index(["entite_type", "entite_id", "annee"])["statut"]
+    return pd.DataFrame([
+        {
+            "entite_type": entite_type,
+            "entite_id": entite_id,
+            "annee": annee,
+            "discipline_code": panel,
+            "nb_startups": len(sirens),
+            "unite": "nombre",
+            "statut": statuts.loc[(entite_type, entite_id, annee)],
+        }
+        for (entite_type, entite_id, annee, panel), sirens in sorted(groupes.items())
+    ], columns=[
+        "entite_type", "entite_id", "annee", "discipline_code", "nb_startups", "unite", "statut",
+    ])
 
 
 def _entites(rors, referentiel, ref_dir, data_dir):
@@ -630,7 +675,7 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
         "controles": controles,
     }
 
-    effectifs, meta_bpi = _enrichir_secteurs(
+    effectifs, meta_bpi, effectifs_panels = _enrichir_secteurs(
         enregistrements, paires, effectifs, bpi, classification, date_extraction, infos, classification_infos
     )
     meta["bpi"] = meta_bpi
@@ -639,7 +684,10 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
                     dossier / "startups_non_rattaches.parquet")
     fichier_effectifs = dossier / "startups.parquet"
     _ecrire_parquet(effectifs, fichier_effectifs, listes_texte=COLONNES_LISTES)
+    fichier_panels = dossier / "startups_panels.parquet"
+    _ecrire_parquet(effectifs_panels, fichier_panels)
     meta["empreinte_effectifs_sha256"] = empreinte_fichier(fichier_effectifs)
+    meta["empreinte_panels_sha256"] = empreinte_fichier(fichier_panels)
     (dossier / "startups_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -652,6 +700,7 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     return {
         "fichiers": [
             str(fichier_effectifs),
+            str(fichier_panels),
             str(dossier / "startups_entites.parquet"),
             str(dossier / "startups_meta.json"),
             str(dossier / "startups_non_rattaches.parquet"),
