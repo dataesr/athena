@@ -498,9 +498,9 @@ règle commune n'est pas attribué à un établissement. La couverture du recens
 un zéro observé n'est pas une preuve d'absence de création.
 
 Les ROR avec au moins une startup rattachée sont présents dans `entites`,
-y compris ceux sans données bibliométriques. Le sélecteur startups prend les
-ROR présents dans `startups` et joint leurs informations à `entites` ;
-le sélecteur commun des autres onglets reste inchangé.
+y compris ceux sans données bibliométriques.
+Les années publiées sont limitées à `ANNEE_MIN`–`ANNEE_MAX` et à la couverture
+de la source : une année ou une entité absente n'est pas un zéro observé.
 Une entité uniquement startups a `nb_articles = 0` et `pays_code = null`
 lorsque le pays n'est pas connu par les données bibliométriques ou ERC.
 
@@ -568,6 +568,10 @@ complètes, `publish()` ajoute les collections ci-dessous à `manifest.json` et
 charger selon la convention de versionnement habituelle. Les documents
 individuels de brevets, déposants et publications ne sont pas publiés. Les
 collections de brevets n'apparaissent pas si le calcul n'a pas été effectué.
+Les sorties annuelles sont limitées à `ANNEE_MIN`–`ANNEE_MAX` après calcul ;
+l'historique antérieur reste utilisé pour la nouveauté et les évolutions à cinq
+ans. Les années provisoires sont déterminées avant cette limitation. Une absence
+de données dans la période commune ne doit pas être présentée comme un zéro.
 
 Établissements des déposants : règle commune (scanR), sans lignée OpenAlex pour un
 établissement français ; vue avec composantes : lignes `etablissement_avec_composantes`

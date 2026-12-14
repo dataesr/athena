@@ -14,6 +14,8 @@ import pandas as pd
 
 from .affiliations import ENTITE_AVEC_COMPOSANTES, composantes_ror, etablissements_ror, rattacher_structures
 from .config import (
+    ANNEE_MAX,
+    ANNEE_MIN,
     DATA_DIR,
     ODS_BASE_URL,
     REFERENTIEL_DIR,
@@ -538,6 +540,10 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     dossier = Path(data_dir) / "innovation"
     dossier.mkdir(parents=True, exist_ok=True)
     enregistrements, observations, controles = _lignes_startups(frame)
+    annee_provisoire = max((row["annee"] for row in enregistrements), default=None)
+    enregistrements = [
+        row for row in enregistrements if ANNEE_MIN <= row["annee"] <= ANNEE_MAX
+    ]
     _ecrire_parquet(frame, dossier / "startups_brut.parquet")
     sirets = sorted({siret for row in enregistrements for siret in row["sirets"]})
     lignee_disponible = all(
@@ -584,11 +590,10 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     paires |= {(ENTITE_AVEC_COMPOSANTES, sup, siren, annee)
                for t, ror, siren, annee in list(paires) for sup in sup_de.get(ror, ())}
 
-    annees = sorted({row["annee"] for row in enregistrements})
-    if not annees:
-        raise ValueError(f"Aucune date de création exploitable à partir de {ANNEE_DEBUT}")
-    annees_completes = list(range(ANNEE_DEBUT, max(annees) + 1))
-    annee_provisoire = max(annees)
+    debut = max(ANNEE_MIN, ANNEE_DEBUT)
+    if annee_provisoire is None or min(ANNEE_MAX, annee_provisoire) < debut:
+        raise ValueError(f"Aucune date de création exploitable entre {ANNEE_MIN} et {ANNEE_MAX}")
+    annees_completes = list(range(debut, min(ANNEE_MAX, annee_provisoire) + 1))
     compte_france = {
         annee: sum(row["annee"] == annee for row in enregistrements)
         for annee in annees_completes
@@ -642,10 +647,10 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
     meta = {
         "execution_id": uuid.uuid4().hex,
         "annees": annees_completes,
-        "annees_provisoires": [annee_provisoire],
+        "annees_provisoires": [annee_provisoire] if annee_provisoire in annees_completes else [],
         "date_calcul": date_extraction,
         "methode": [
-            "Nombre de SIREN distincts par année de création, à partir de 2012.",
+            f"Nombre de SIREN distincts par année de création, de {annees_completes[0]} à {annees_completes[-1]}.",
             "France : chaque SIREN valide compte une fois, y compris sans structure liée exploitable.",
             "Établissement : règle commune d'affiliation, SIRET Paysage puis SIREN si nécessaire, avec successeurs Paysage.",
             "Pas de lignée OpenAlex pour les établissements français (scanR fait foi) ; vue avec composantes : "
@@ -655,7 +660,8 @@ def compute_startups(data_dir: str = DATA_DIR, ref_dir: str = REFERENTIEL_DIR,
             "Une startup liée à plusieurs ROR peut compter une fois dans chacun ; les comptes par établissement ne s'additionnent pas.",
             "Le recensement est incomplet et rétrospectif ; une absence de startup recensée ne prouve pas l'absence de création.",
             "Incubateur public : au moins un libellé renseigné, sans datation de l'accompagnement.",
-            f"L'année {annee_provisoire} est provisoire.",
+            f"L'année {annee_provisoire} est provisoire." if annee_provisoire in annees_completes
+            else "Aucune année de la période publiée n'est provisoire selon la source.",
         ],
         "source": {
             "dataset": ODS_DATASET,

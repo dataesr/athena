@@ -18,7 +18,7 @@ import pandas as pd
 from .affiliations import (ENTITE_AVEC_COMPOSANTES, RNSR_RE, ROR_RE, composantes_ror, etablissements_ror,
                            rattacher_structures)
 from .common import pays_list_sql, telecharger
-from .config import (BREVETS_CPC_TOPICS_PATH, DATA_DIR, ETAB_EXCLUDE, LINEAGE_CUTS,
+from .config import (ANNEE_MAX, ANNEE_MIN, BREVETS_CPC_TOPICS_PATH, DATA_DIR, ETAB_EXCLUDE, LINEAGE_CUTS,
                      NOMENCLATURE_DISCIPLINAIRE, PATENTS_DIR, PATENTS_SCANR_URL, PAYS_FR,
                      REFERENTIEL_DIR, TOPICS_PATH)
 from .disciplines import load_mapping
@@ -1232,9 +1232,22 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                 raise ValueError("Aucune famille avec déposant français et date de dépôt valide")
             con.execute("COPY science_sortie TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
                         [str(resultat / "brevets_science.parquet")])
+            annees_source = [row[0] for row in con.execute(
+                "SELECT DISTINCT annee FROM france ORDER BY annee"
+            ).fetchall()]
+            for fichier in list(resultat.glob("*.parquet")):
+                filtre = fichier.with_suffix(".filtre.parquet")
+                con.read_parquet(str(fichier)).filter(
+                    f"annee BETWEEN {int(ANNEE_MIN)} AND {int(ANNEE_MAX)}"
+                ).write_parquet(str(filtre), compression="zstd")
+                filtre.replace(fichier)
         meta = {
             "source_scanr": meta_normalise["source"], "controles": controles,
+            "annees_provisoires": [
+                annee for annee in annees_source[-2:] if ANNEE_MIN <= annee <= ANNEE_MAX
+            ],
             "methode": [
+                f"Années publiées : de {ANNEE_MIN} à {ANNEE_MAX} ; historique conservé pour les calculs.",
                 "France : familles ayant au moins un déposant de France ou d'outre-mer ; comptage entier.",
                 "Année : première date de dépôt disponible dans la famille, pas une date de priorité.",
                 "INN-1.1 : une famille est reliée à la littérature si ScanR fournit une référence avec DOI valide.",

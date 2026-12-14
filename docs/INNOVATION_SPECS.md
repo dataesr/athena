@@ -748,8 +748,10 @@ n'est publiée. Les droits de diffusion de cette nouvelle source et les risques
 liés aux petites cellules restent à vérifier avant activation.
 
 L'onglet Innovation présente l'évolution annuelle de `INN-STU-01` : SIREN distincts
-créés depuis 2012, filtrables par année et par établissement ou France. Aucun
-panel ERC n'est présenté. Une startup compte une fois par ROR auquel elle est
+créés pendant la période commune `ANNEE_MIN`–`ANNEE_MAX`, dans la limite de la
+couverture de la source (recensement depuis 2012). Les filtres d'année et
+d'établissement sont ceux des autres onglets ; une donnée absente ne vaut pas
+zéro. Les panels ERC candidats sont exploratoires. Une startup compte une fois par ROR auquel elle est
 rattachée, y compris les tutelles OpenAlex disponibles ; les effectifs par
 établissement ne sont donc pas additifs. France compte une fois chaque SIREN
 valide, y compris les startups sans lien exploitable.
