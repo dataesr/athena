@@ -608,7 +608,7 @@ def _correspondance_cpc():
 
 
 def _calculer_indicateurs_complementaires(con, resultat, data_dir):
-    """Écrit les indicateurs observables depuis les familles, CPC, offices et acteurs."""
+    """Écrit les indicateurs observables depuis les familles, CPC et acteurs."""
     resultat = Path(resultat)
     con.execute("""
         CREATE TEMP TABLE science_panels AS
@@ -643,130 +643,8 @@ def _calculer_indicateurs_complementaires(con, resultat, data_dir):
                'provisoire' AS statut
         FROM e JOIN f ON f.annee = e.annee AND f.discipline_code = e.discipline_code
     """)
-    con.execute("""
-        CREATE TEMP TABLE offices_famille AS
-        SELECT famille_id, count(DISTINCT upper(trim(office))) AS nb_offices
-        FROM membres
-        WHERE famille_id IS NOT NULL AND office IS NOT NULL AND trim(office) <> ''
-        GROUP BY famille_id
-    """)
-    con.execute("""
-        CREATE TEMP TABLE portee AS
-        SELECT b.entite_id, b.entite_type, b.annee, b.cpc_code, b.panels_erc_candidats,
-               count(DISTINCT b.famille_id) AS nb_familles,
-               count(DISTINCT b.famille_id) FILTER (WHERE o.nb_offices > 1)
-                   AS nb_familles_multi_offices,
-               count(DISTINCT b.famille_id) FILTER (WHERE o.nb_offices > 1)::DOUBLE
-                   / nullif(count(DISTINCT b.famille_id), 0) AS part_familles_multi_offices
-        FROM base b LEFT JOIN offices_famille o USING (famille_id)
-        GROUP BY ALL
-    """)
-
-    con.execute("""
-        CREATE TEMP TABLE familles_source AS
-        SELECT f.famille_id, d.annee
-        FROM familles f JOIN dates_familles d USING (famille_id)
-        WHERE d.annee IS NOT NULL
-    """)
-    con.execute("""
-        CREATE TEMP TABLE total_source_annee AS
-        SELECT annee, count(DISTINCT famille_id) AS nb_familles_source
-        FROM familles_source GROUP BY annee
-    """)
-    con.execute("""
-        CREATE TEMP TABLE source_cpc_annee AS
-        SELECT f.annee, upper(trim(c.ss_classe)) AS cpc_code,
-               count(DISTINCT f.famille_id) AS nb_familles_source_cpc
-        FROM familles_source f JOIN cpc c USING (famille_id)
-        WHERE trim(c.ss_classe) <> ''
-        GROUP BY 1, 2
-    """)
-    con.execute("""
-        CREATE TEMP TABLE france_cpc_annee AS
-        SELECT f.annee, upper(trim(c.ss_classe)) AS cpc_code,
-               count(DISTINCT f.famille_id) AS nb_familles_france_cpc
-        FROM france f JOIN cpc c USING (famille_id)
-        WHERE trim(c.ss_classe) <> ''
-        GROUP BY 1, 2
-    """)
-    con.execute("""
-        CREATE TEMP TABLE total_france_annee AS
-        SELECT annee, count(DISTINCT famille_id) AS nb_familles_france
-        FROM france GROUP BY annee
-    """)
-    con.execute("""
-        CREATE TEMP TABLE entite_cpc_annee AS
-        SELECT e.entite_id, e.entite_type, e.annee, upper(trim(c.ss_classe)) AS cpc_code,
-               count(DISTINCT e.famille_id) AS nb_familles
-        FROM familles_entites e JOIN cpc c USING (famille_id)
-        WHERE trim(c.ss_classe) <> ''
-        GROUP BY 1, 2, 3, 4
-    """)
-    con.execute("""
-        CREATE TEMP TABLE total_entite_annee AS
-        SELECT entite_id, entite_type, annee, count(DISTINCT famille_id) AS nb_familles_entite
-        FROM familles_entites GROUP BY 1, 2, 3
-    """)
-    con.execute("""
-        CREATE TEMP TABLE cpc_panels AS
-        SELECT upper(trim(cpc_subclass)) AS cpc_code,
-               list_sort(list(DISTINCT discipline_code)) AS panels_erc_candidats
-        FROM panels_cpc GROUP BY 1
-    """)
-    con.execute("""
-        CREATE TEMP TABLE technologies AS
-        WITH base AS (
-            SELECT e.*, cp.panels_erc_candidats,
-                   coalesce(s.nb_familles_source_cpc, 0) AS nb_familles_source_cpc,
-                   coalesce(fs.nb_familles_france_cpc, 0) AS nb_familles_france_cpc,
-                   coalesce(ts.nb_familles_source, 0) AS nb_familles_source,
-                   coalesce(tf.nb_familles_france, 0) AS nb_familles_france,
-                   te.nb_familles_entite
-            FROM entite_cpc_annee e
-            LEFT JOIN cpc_panels cp USING (cpc_code)
-            LEFT JOIN source_cpc_annee s ON s.annee = e.annee AND s.cpc_code = e.cpc_code
-            LEFT JOIN france_cpc_annee fs ON fs.annee = e.annee AND fs.cpc_code = e.cpc_code
-            LEFT JOIN total_source_annee ts ON ts.annee = e.annee
-            LEFT JOIN total_france_annee tf ON tf.annee = e.annee
-            JOIN total_entite_annee te
-              ON te.entite_id = e.entite_id AND te.entite_type = e.entite_type AND te.annee = e.annee
-        )
-        SELECT b.*,
-               b.nb_familles::DOUBLE / nullif(b.nb_familles_entite, 0) AS part_portefeuille,
-               b.nb_familles_france_cpc::DOUBLE / nullif(b.nb_familles_france, 0) AS part_france,
-               b.nb_familles_source_cpc::DOUBLE / nullif(b.nb_familles_source, 0) AS part_source_scanr,
-               (b.nb_familles::DOUBLE / nullif(b.nb_familles_entite, 0))
-                   / nullif(b.nb_familles_france_cpc::DOUBLE / nullif(b.nb_familles_france, 0), 0)
-                   AS rta_france,
-               (b.nb_familles::DOUBLE / nullif(b.nb_familles_entite, 0))
-                   / nullif(b.nb_familles_source_cpc::DOUBLE / nullif(b.nb_familles_source, 0), 0)
-                   AS rta_source_scanr,
-               (b.nb_familles_source_cpc::DOUBLE
-                   / nullif((SELECT nb_familles_source_cpc FROM source_cpc_annee p
-                             WHERE p.annee = b.annee - 5 AND p.cpc_code = b.cpc_code), 0)) - 1
-                   AS croissance_source_5ans,
-               (b.nb_familles_france_cpc::DOUBLE
-                   / nullif((SELECT nb_familles_france_cpc FROM france_cpc_annee p
-                             WHERE p.annee = b.annee - 5 AND p.cpc_code = b.cpc_code), 0)) - 1
-                   AS croissance_france_5ans
-        FROM base b
-    """)
     # Une famille multi-panel est présente une fois dans chacun de ses panels;
     # les effectifs ventilés ne doivent pas être sommés comme des catégories exclusives.
-    con.execute("""
-        CREATE TEMP TABLE source_panel AS
-        SELECT f.annee, panel.discipline_code,
-               count(DISTINCT f.famille_id) AS nb_familles_source_panel
-        FROM familles_source f JOIN panels_familles p USING (famille_id)
-        CROSS JOIN UNNEST(p.panels_erc_candidats) AS panel(discipline_code)
-        GROUP BY 1, 2
-    """)
-    con.execute("""
-        CREATE TEMP TABLE total_source_panel AS
-        SELECT f.annee, count(DISTINCT f.famille_id) AS nb_familles_source_classees
-        FROM familles_source f JOIN panels_familles p USING (famille_id)
-        GROUP BY 1
-    """)
     con.execute("""
         CREATE TEMP TABLE france_panel AS
         SELECT f.annee, panel.discipline_code,
@@ -800,61 +678,15 @@ def _calculer_indicateurs_complementaires(con, resultat, data_dir):
     con.execute("""
         CREATE TEMP TABLE technologies_panels AS
         SELECT e.entite_id, e.entite_type, e.annee, e.discipline_code,
-               e.nb_familles_panel, tf.nb_familles_france_panel,
-               ts.nb_familles_source_panel, te.nb_familles_classees,
-               tfr.nb_familles_france_classees, tss.nb_familles_source_classees,
-               (e.nb_familles_panel::DOUBLE / nullif(te.nb_familles_classees, 0))
-                   / nullif(ts.nb_familles_source_panel::DOUBLE
-                            / nullif(tss.nb_familles_source_classees, 0), 0) AS rta_source_scanr,
+               e.nb_familles_panel, tf.nb_familles_france_panel, te.nb_familles_classees,
+               tfr.nb_familles_france_classees,
                (e.nb_familles_panel::DOUBLE / nullif(te.nb_familles_classees, 0))
                    / nullif(tf.nb_familles_france_panel::DOUBLE
                             / nullif(tfr.nb_familles_france_classees, 0), 0) AS rta_france
         FROM entite_panel e
         JOIN total_entite_panel te USING (entite_id, entite_type, annee)
-        JOIN source_panel ts ON ts.annee = e.annee AND ts.discipline_code = e.discipline_code
-        JOIN total_source_panel tss ON tss.annee = e.annee
         JOIN france_panel tf ON tf.annee = e.annee AND tf.discipline_code = e.discipline_code
         JOIN total_france_panel tfr ON tfr.annee = e.annee
-    """)
-
-    con.execute("""
-        CREATE TEMP TABLE familles_cpc AS
-        SELECT f.famille_id, f.annee,
-               list_sort(list(DISTINCT upper(trim(c.ss_classe)))) AS codes
-        FROM familles_source f JOIN cpc c USING (famille_id)
-        WHERE c.ss_classe IS NOT NULL AND trim(c.ss_classe) <> ''
-        GROUP BY f.famille_id, f.annee
-    """)
-    con.execute("""
-        CREATE TEMP TABLE paires_cpc AS
-        SELECT DISTINCT a.famille_id, a.annee, x.code AS cpc_a, y.code AS cpc_b
-        FROM familles_cpc a, LATERAL unnest(a.codes) x(code), LATERAL unnest(a.codes) y(code)
-        WHERE x.code < y.code
-    """)
-    con.execute("""
-        CREATE TEMP TABLE nouveaute_famille AS
-        SELECT famille_id, annee,
-               bool_or(premiere_annee = annee) AS a_combinaison_inedite
-        FROM (
-            SELECT p.famille_id, p.annee,
-                   min(p.annee) OVER (PARTITION BY p.cpc_a, p.cpc_b) AS premiere_annee
-            FROM paires_cpc p
-        ) t
-        GROUP BY famille_id, annee
-    """)
-    con.execute("""
-        CREATE TEMP TABLE nouveaute AS
-        SELECT e.entite_id, e.entite_type, e.annee,
-               coalesce(p.panels_erc_candidats, []::VARCHAR[]) AS panels_erc_candidats,
-               count(DISTINCT e.famille_id) AS nb_familles_avec_combinaison_cpc,
-               count(DISTINCT e.famille_id) FILTER (WHERE n.a_combinaison_inedite)
-                   AS nb_familles_combinaison_inedite,
-               count(DISTINCT e.famille_id) FILTER (WHERE n.a_combinaison_inedite)::DOUBLE
-                   / nullif(count(DISTINCT e.famille_id), 0) AS part_familles_combinaison_inedite
-        FROM familles_entites e
-        JOIN nouveaute_famille n USING (famille_id, annee)
-        LEFT JOIN panels_familles p USING (famille_id)
-        GROUP BY ALL
     """)
 
     pays_fr = pays_list_sql(PAYS_FR)
@@ -886,27 +718,15 @@ def _calculer_indicateurs_complementaires(con, resultat, data_dir):
 
     for table, filename in (
         ("science_panels", "brevets_science_panels.parquet"),
-        ("portee", "brevets_portee.parquet"),
-        ("technologies", "brevets_technologies.parquet"),
         ("technologies_panels", "brevets_technologies_panels.parquet"),
-        ("nouveaute", "brevets_nouveaute.parquet"),
         ("inventeurs", "brevets_inventeurs.parquet"),
     ):
         con.execute(f"COPY {table} TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
                     [str(resultat / filename)])
     return {
-        "nb_familles_source_avec_date": con.execute(
-            "SELECT count(*) FROM familles_source").fetchone()[0],
         "nb_familles_france_sans_inventeur_ou_deposant_pays": con.execute("""
             SELECT count(DISTINCT f.famille_id) FROM france f
             ANTI JOIN paires_pays_acteurs p USING (famille_id)
-        """).fetchone()[0],
-        "nb_combinaisons_cpc_inedites": con.execute("""
-            SELECT count(*) FROM (SELECT DISTINCT cpc_a, cpc_b, annee FROM paires_cpc p
-                                  WHERE NOT EXISTS (
-                                      SELECT 1 FROM paires_cpc old
-                                      WHERE old.cpc_a = p.cpc_a AND old.cpc_b = p.cpc_b
-                                        AND old.annee < p.annee))
         """).fetchone()[0],
         "alignement_science_technologie": _calculer_alignement_science_technologie(
             resultat, data_dir
@@ -1247,7 +1067,7 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                 annee for annee in annees_source[-2:] if ANNEE_MIN <= annee <= ANNEE_MAX
             ],
             "methode": [
-                f"Années publiées : de {ANNEE_MIN} à {ANNEE_MAX} ; historique conservé pour les calculs.",
+                f"Années publiées : de {ANNEE_MIN} à {ANNEE_MAX}.",
                 "France : familles ayant au moins un déposant de France ou d'outre-mer ; comptage entier.",
                 "Année : première date de dépôt disponible dans la famille, pas une date de priorité.",
                 "INN-1.1 : une famille est reliée à la littérature si ScanR fournit une référence avec DOI valide.",
@@ -1255,14 +1075,11 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
                 "INN-1.2 : publications OpenAlex reliées par DOI unique, comptées par établissement, année et panel ERC.",
                 "La part de publications reliées à une famille brevet a pour dénominateur les works OpenAlex extraits et classés dans la même cellule.",
                 "Un DOI commun ne prouve pas une citation ; les DOI OpenAlex ambigus sont exclus et comptabilisés.",
-                "INN-1.3 : les spécialisations technologique CPC et scientifique par panel ERC sont rapportées aux parts France.",
+                "INN-1.3 : les spécialisations technologique et scientifique par panel ERC sont rapportées aux parts France.",
                 "RSI : taux de la catégorie divisé par le taux de l'ensemble des familles France de l'année.",
                 "Panels ERC candidats : union des panels des topics de tous les sous-domaines OpenAlex "
                 "associés aux sous-classes CPC de la famille ; tous rangs et niveaux de confiance confondus.",
                 "Les panneaux candidats peuvent être multiples ; les comptes ventilés par panel ne sont pas additifs.",
-                "INN-1.3/2.3 : RTA et croissances sur cinq ans sont calculés dans le périmètre observé de l'export ScanR.",
-                "INN-2.2 : plusieurs offices distincts sont un proxy de portée, sans assimiler un office régional à un pays.",
-                "INN-2.4 : combinaison CPC inédite signifie première observation dans l'historique de l'export.",
                 "INN-3.1 : pays des inventeurs et déposants sont comparés au niveau famille; familles multi-pays non additives.",
                 "INN-2.1 non calculé : l'entrée normalisée ne contient pas les citations reçues par famille.",
                 "INN-3.2 non calculé : le type organisation/personne ne suffit pas à classifier public/privé.",
@@ -1273,7 +1090,8 @@ def _calculer_brevets(normalise, rattachement, data_dir=DATA_DIR):
         sortie.mkdir(parents=True, exist_ok=True)
         for fichier in resultat.iterdir():
             fichier.replace(sortie / fichier.name)
-        for ancien in ("brevets_oa.parquet", "brevets_oa_detail.parquet", "brevets_reference_oa.parquet"):
+        for ancien in ("brevets_oa.parquet", "brevets_oa_detail.parquet", "brevets_reference_oa.parquet",
+                       "brevets_portee.parquet", "brevets_technologies.parquet", "brevets_nouveaute.parquet"):
             chemin = sortie / ancien
             if chemin.exists():
                 chemin.unlink()

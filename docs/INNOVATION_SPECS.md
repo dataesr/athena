@@ -460,17 +460,13 @@ Les fichiers produits sous `innovation/brevets/indicateurs` sont :
   taux science, intensité et RSI par entité, année de dépôt, sous-classe CPC
   ou toutes CPC et liste de panels ERC candidats ;
 - `brevets_science_panels.parquet` : mêmes effectifs ventilés par panel ERC candidat ;
-- `brevets_portee.parquet` : familles multi-offices, proxy de portée géographique ;
-- `brevets_technologies.parquet` et `brevets_technologies_panels.parquet` :
-  spécialisation CPC et ventilation candidate par panel, avec référence France
-  et source ScanR ;
+- `brevets_technologies_panels.parquet` : ventilation candidate par panel et
+  spécialisation technologique relative à la France, pour l'alignement ;
 - `brevets_alignement.parquet`, si les effectifs bibliométriques par panel
   existent : spécialisations scientifique et technologique relatives à la France ;
 - `brevets_publications.parquet`, si les works OpenAlex avec DOI sont extraits :
   part des publications reliées à une famille brevet par DOI unique, par
   établissement, année et panel ERC ;
-- `brevets_nouveaute.parquet` : premières combinaisons CPC observées dans
-  l'historique de l'export ;
 - `brevets_inventeurs.parquet` : paires de pays inventeur-déposant ;
 - `brevets_meta.json` : provenance, méthode et contrôles.
 

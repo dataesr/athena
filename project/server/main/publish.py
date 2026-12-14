@@ -37,12 +37,9 @@ CONTRAT_DONNEES.md. Résumé :
   startups_meta            un document : sources, années, méthode et contrôles
   brevets_science          effectifs de familles et RSI par entité, année et CPC
   brevets_science_panels   mêmes mesures ventilées par panel ERC candidat (non additives)
-  brevets_portee           familles par offices de protection
-  brevets_technologies     spécialisation et dynamique par CPC
   brevets_technologies_panels spécialisation technologique par panel ERC candidat
   brevets_alignement       spécialisation scientifique et technologique par panel ERC
   brevets_publications     publications OpenAlex reliées aux brevets par DOI
-  brevets_nouveaute        familles avec combinaison CPC inédite dans l'export
   brevets_inventeurs       pays des inventeurs et déposants par famille
   brevets_meta              un document : sources, méthode et contrôles
 
@@ -104,12 +101,9 @@ COLLECTIONS = [
     "startups_meta",
     "brevets_science",
     "brevets_science_panels",
-    "brevets_portee",
-    "brevets_technologies",
     "brevets_technologies_panels",
     "brevets_alignement",
     "brevets_publications",
-    "brevets_nouveaute",
     "brevets_inventeurs",
     "brevets_meta",
 ]
@@ -171,8 +165,6 @@ INDEX = {
         [("entite_id", 1), ("annee", 1), ("discipline_code", 1), ("cpc_code", 1)],
         [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
     ],
-    "brevets_portee": [[("entite_id", 1), ("annee", 1), ("cpc_code", 1)]],
-    "brevets_technologies": [[("entite_id", 1), ("annee", 1), ("cpc_code", 1)]],
     "brevets_technologies_panels": [
         [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
         [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
@@ -185,7 +177,6 @@ INDEX = {
         [("entite_id", 1), ("annee", 1), ("discipline_code", 1)],
         [("entite_type", 1), ("annee", 1), ("discipline_code", 1)],
     ],
-    "brevets_nouveaute": [[("entite_id", 1), ("annee", 1)]],
     "brevets_inventeurs": [
         [("entite_id", 1), ("annee", 1), ("pays_inventeur", 1), ("pays_deposant", 1)],
     ],
@@ -451,22 +442,10 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             "nb_familles_avec_science", "nb_dois", "perimetre", "taux_science", "intensite_npr",
             "rsi", "nb_familles_reference", "nb_familles_avec_science_reference", "statut",
         ],
-        "brevets_portee": [
-            "entite_id", "entite_type", "annee", "cpc_code", "panels_erc_candidats",
-            "nb_familles", "nb_familles_multi_offices", "part_familles_multi_offices",
-        ],
-        "brevets_technologies": [
-            "entite_id", "entite_type", "annee", "cpc_code", "panels_erc_candidats", "nb_familles",
-            "nb_familles_source_cpc", "nb_familles_france_cpc", "nb_familles_source",
-            "nb_familles_france", "nb_familles_entite", "part_portefeuille", "part_france",
-            "part_source_scanr", "rta_france", "rta_source_scanr", "croissance_source_5ans",
-            "croissance_france_5ans",
-        ],
         "brevets_technologies_panels": [
             "entite_id", "entite_type", "annee", "discipline_code", "nb_familles_panel",
-            "nb_familles_france_panel", "nb_familles_source_panel", "nb_familles_classees",
-            "nb_familles_france_classees", "nb_familles_source_classees", "rta_source_scanr",
-            "rta_france",
+            "nb_familles_france_panel", "nb_familles_classees",
+            "nb_familles_france_classees", "rta_france",
         ],
         "brevets_alignement": [
             "entite_id", "entite_type", "annee", "discipline_code", "nb_publications",
@@ -478,11 +457,6 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             "entite_type", "entite_id", "annee", "discipline_code", "nb_publications",
             "nb_publications_avec_brevet", "nb_familles_avec_lien_bibliographique",
             "part_publications_avec_brevet",
-        ],
-        "brevets_nouveaute": [
-            "entite_id", "entite_type", "annee", "panels_erc_candidats",
-            "nb_familles_avec_combinaison_cpc", "nb_familles_combinaison_inedite",
-            "part_familles_combinaison_inedite",
         ],
         "brevets_inventeurs": [
             "entite_id", "entite_type", "annee", "pays_inventeur", "pays_deposant",
@@ -518,7 +492,7 @@ def _tables(nomenclature: str, data_dir: Path, etabs_path: str, verbose: bool,
             if tables[nom][["entite_id", "entite_type"]].isna().any().any():
                 raise ValueError(f"{nom} contient des identifiants d'entité absents")
         meta_brevets = _json(brevets / "brevets_meta.json")
-        if set(meta_brevets) != {"source_scanr", "controles", "methode"}:
+        if set(meta_brevets) != {"source_scanr", "controles", "methode", "annees_provisoires"}:
             raise ValueError("Métadonnées brevets absentes ou de schéma inattendu")
         tables["brevets_meta"] = meta_brevets
         ids = set(tables["brevets_science"]["entite_id"].dropna())

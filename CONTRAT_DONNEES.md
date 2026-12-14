@@ -568,9 +568,8 @@ complètes, `publish()` ajoute les collections ci-dessous à `manifest.json` et
 charger selon la convention de versionnement habituelle. Les documents
 individuels de brevets, déposants et publications ne sont pas publiés. Les
 collections de brevets n'apparaissent pas si le calcul n'a pas été effectué.
-Les sorties annuelles sont limitées à `ANNEE_MIN`–`ANNEE_MAX` après calcul ;
-l'historique antérieur reste utilisé pour la nouveauté et les évolutions à cinq
-ans. Les années provisoires sont déterminées avant cette limitation. Une absence
+Les sorties annuelles sont limitées à `ANNEE_MIN`–`ANNEE_MAX` après calcul.
+Les années provisoires sont déterminées avant cette limitation. Une absence
 de données dans la période commune ne doit pas être présentée comme un zéro.
 
 Établissements des déposants : règle commune (scanR), sans lignée OpenAlex pour un
@@ -623,13 +622,16 @@ et adapter les consommateurs qui supposaient une ligne unique par CPC.
 | Collection | Grain et mesure |
 |---|---|
 | `brevets_science_panels` | Comme `brevets_science`, ventilé par panel ERC candidat et CPC ; panels multiples non additifs. |
-| `brevets_portee` | Entité × année × CPC ; familles et part ayant plusieurs offices distincts. C'est un proxy de portée, pas un nombre de pays protégés. |
-| `brevets_technologies` | Entité × année × CPC ; spécialisation relative à la France et à l'export ScanR, avec croissance observée sur cinq ans. |
-| `brevets_technologies_panels` | Entité × année × panel ERC candidat ; nombre de familles et RTA technologique comparée à la France et à l'export ScanR. |
+| `brevets_technologies_panels` | Entité × année × panel ERC candidat ; nombre de familles et RTA technologique comparée à la France, pour l'alignement science–technologie. |
 | `brevets_alignement` | Sortie conditionnelle, lorsque les effectifs bibliométriques par panel sont disponibles : RTA scientifique et technologique par entité × année × panel, toutes deux relatives à la France. |
 | `brevets_publications` | Sortie conditionnelle, lorsque l'extraction OpenAlex contient des DOI : publications reliées à une famille brevet par DOI unique, par entité française × année × panel ; part des publications de l'extraction avec un tel lien. |
-| `brevets_nouveaute` | Entité × année ; familles ayant une combinaison de deux CPC observée pour la première fois dans l'historique de l'export. |
 | `brevets_inventeurs` | Entité × année × pays inventeur × pays déposant ; les paires et panels peuvent se recouper. |
+
+Migration : recalculer puis republier et activer les agrégats brevets avec les
+routes Tableaux mises à jour. Le schéma de `brevets_technologies_panels` ne
+contient plus les références à l'ensemble de l'export ScanR. Les agrégats de
+portée multi-offices, dynamique CPC et nouveauté CPC ne sont plus produits ni
+publiés ; les anciennes versions Mongo ne sont pas supprimées automatiquement.
 
 Pour `brevets_publications`, une correspondance DOI n'établit pas à elle seule
 que le lien ScanR représente une citation. Les DOI OpenAlex correspondant à
@@ -640,15 +642,14 @@ contient ni DOI ni identifiant de work.
 
 `brevets_alignement` ne constitue pas un indice causal : il compare des RTA
 technologiques et scientifiques ayant des univers et des règles de comptage
-différents. Les séries de croissance et de nouveauté décrivent l'historique
-observé de l'export, pas l'intégralité des brevets mondiaux. Les indicateurs
+différents. Les indicateurs
 de citations reçues par brevet et de statut public/privé ne sont pas calculés,
 car les champs nécessaires ne sont pas disponibles.
 
 #### `brevets_meta` — provenance et contrôles
 
 Un document par version publiée. Reprend les champs `source_scanr`,
-`controles` et `methode` du fichier local `brevets_meta.json` : empreintes et
+`controles`, `annees_provisoires` et `methode` du fichier local `brevets_meta.json` : empreintes et
 provenance des entrées, contrôles de couverture et limites méthodologiques.
 Les contrôles comprennent notamment le nombre de familles France avec panels
 candidats, les CPC françaises sans correspondance, les sous-domaines sans
@@ -1018,5 +1019,5 @@ db.prix_effectifs_<version>.aggregate([
 | Prix : disciplines    | `publications_auteurs.extraire_publications()` (lecture commune avec les viviers) puis `prix_disciplines.compute_prix_disciplines()` | `prix/publications/`, `prix_laureats_disciplines.parquet`, `prix_effectifs_disciplines.parquet`, `prix_disciplines_meta.json`                                                            |
 | Viviers               | `publications_auteurs.extraire_publications()` (lecture commune avec les prix) puis `viviers.compute_viviers()`                      | `viviers/auteurs/`, `viviers_chercheurs.parquet`, `viviers_effectifs.parquet`, `viviers_meta.json`                                                                                       |
 | Innovation : startups | `startups.compute_startups()` (étape facultative)                                                                                    | `innovation/startups.parquet`, `startups_entites.parquet`, `startups_meta.json`, contrôles locaux                                                                                        |
-| Innovation : brevets  | `brevets.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/` : sorties brevets science, technologies, panel ERC et métadonnées ; publication facultative des agrégats par `publish()` et mise à jour de `entites` |
+| Innovation : brevets  | `brevets.compute_brevets()` (étape facultative)                                                                                        | `innovation/brevets/indicateurs/` : sorties brevets science, panel ERC et métadonnées ; publication facultative des agrégats par `publish()` et mise à jour de `entites` |
 | 7                     | `publish.publish()` puis `publish.publish_mongo()`                                                                                   | `publication/panel_erc/*.jsonl.gz` puis MongoDB                                                                                                                                          |
