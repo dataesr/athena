@@ -1,9 +1,9 @@
 # Spécifications — volet Innovation du tableau de bord Recherche
 
-**Statut : volet Innovation du projet Athena.** Les calculs France pour les
-brevets et startups sont disponibles côté serveur ; les limites et indicateurs
-restant conditionnels sont signalés dans ce document. L'intégration dans
-l'interface Tableaux n'est pas réalisée ici.
+**Statut : volet Innovation du projet Athena.** Les calculs et les vues
+Tableaux existent pour les brevets et les startups, avec des disponibilités
+conditionnelles détaillées ci-dessous. L'état du code local ne garantit ni la
+publication, ni l'activation, ni la validation des données en production.
 
 ## 1. Objet et périmètre
 
@@ -99,12 +99,14 @@ Le triplet souhaité est `entite_id × annee × discipline_code`, complété par
 observable : les startups, brevets et projets sans discipline fiablement classée
 restent disponibles **toutes disciplines**, sans être inventés dans un panel.
 
-`entite_type` : `etablissement` (ROR court), `pays` (ISO2, France `FR`) ou
-`monde` (`MONDE`). Il faut relier les établissements à la collection commune
+`entite_type` : `etablissement` ou `etablissement_avec_composantes` (ROR
+court), `pays` (ISO2, France `FR`) ou, si le périmètre le justifie, `monde`
+(`MONDE`). Il faut relier les établissements à la collection commune
 `entites`, y compris ceux présents uniquement dans l'innovation ; vérifier leur
 présence dans le sélecteur. Les liens indirects de tutelle sont conservés avec
-leur origine. Successeurs Paysage et lignée OpenAlex décrivent une lecture avec
-**structures actuelles**, pas nécessairement les tutelles à la date du résultat.
+leur origine. Pour les établissements français, les rattachements hors
+bibliométrie suivent Paysage et les tutelles scanR, sans lignée OpenAlex ; les
+structures sont actuelles, pas nécessairement les tutelles à la date du résultat.
 Ne pas assimiler un lien indirect à la propriété juridique d'un brevet ou à un
 bénéficiaire effectif de financement.
 
@@ -136,19 +138,16 @@ l'indicateur est marqué **indisponible pour ce panel**, pas zéro.
 | Objet           | Approche initiale                                                                   | Statut                                                                                |
 | --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Publication     | Topic principal du work OpenAlex apparié, puis table Athena existante               | Disponible après appariement et contrôle du périmètre                                 |
-| Brevet          | CPC natif pour la navigation technologique ; correspondance CPC → ERC expérimentale | À construire et valider : CPC est une classification technologique, pas disciplinaire |
-| Startup         | `secteur` et `secteur_deeptech` BPI pour segmenter l'activité de l'entreprise ; pas d'affectation ERC directe | Non classée par défaut : secteur économique et discipline de recherche ne sont pas équivalents ; une correspondance exploratoire doit être validée et pouvoir s'abstenir |
+| Brevet          | CPC natif ; correspondance CPC → topics → panels ERC candidats | Calcul exploratoire disponible, à valider : CPC est une classification technologique, pas disciplinaire |
+| Startup         | Qualifications BPI et correspondances vers des panels ERC candidats | Calcul exploratoire disponible sous conditions ; secteur économique et discipline de recherche ne sont pas équivalents |
 
-Pour les brevets et projets, comparer une table explicite plusieurs-à-plusieurs
-CPC/discipline ou un classifieur fondé sur titre et résumé, éventuellement
-informé par la bibliométrie liée. Aucune méthode n'est imposée avant étude de
-faisabilité. Pour préserver l'additivité des panels, retenir au maximum **un
-panel principal** par objet en version publiée, avec possibilité d'abstention.
-Les autres hypothèses et scores restent en données de contrôle. Versionner
-mapping, modèle, seuil, vocabulaire et échantillon de validation ; mesurer
-précision, rappel et couverture par panel, année et source, pas seulement la
-performance globale. Une éventuelle répartition pondérée multi-panels est un
-mode séparé à spécifier ultérieurement.
+Les classements candidats actuels des brevets et startups peuvent affecter
+plusieurs panels à un objet : ils ne sont pas additifs et ne sont pas des
+disciplines validées. Pour une future classification validée, comparer les
+méthodes et prévoir l'abstention ; une attribution à un panel principal ou une
+répartition pondérée serait une méthode distincte à spécifier. Versionner
+correspondances, modèle éventuel, seuils et échantillon ; mesurer précision,
+rappel et couverture par panel, année et source.
 
 ### 3.3 Parts et états
 
@@ -163,8 +162,9 @@ Pour chaque indicateur et sélection, distinguer : `disponible` (zéro observabl
 autorisé), `provisoire` (délai ou couverture incomplète), `indisponible`
 (source ou combinaison non couverte), et `non_classe` pour les objets sans
 panel. Documenter les années effectivement couvertes, la date d'observation,
-les exclusions, les taux de rattachement et la méthode. Aucun seuil d'affichage
-automatique n'est retenu sans validation métier.
+les exclusions, les taux de rattachement et la méthode. Plusieurs vues brevets
+signalent les effectifs inférieurs à 20 comme peu fiables ; ce seuil technique
+ne vaut pas validation métier ni seuil de publication.
 
 ## 4. Sources et faisabilité
 
@@ -207,7 +207,7 @@ ni de droits.
 - `observation_etat` est renseigné dans toutes les lignes et vaut
   `07-07-2026` dans le millésime consulté. Le champ annoncé
   `incubateur_public_id` est absent ; `incubateur_public_lib` est renseigné
-  dans 2 559 lignes. STU-04 ne peut donc pas s'appuyer sur un identifiant
+  dans 2 559 lignes. Une future mesure par incubateur ne peut donc pas s'appuyer sur un identifiant
   stable d'incubateur dans ce millésime.
 - Les années de création vont de 1974 à 2026 ; les métadonnées jointes
   signalent un repérage plus fiable depuis 2012 et des retards de complétude.
@@ -263,8 +263,9 @@ domaine, pas son seul libellé BPI. « Non sectorisée », « Autre » et « Aut
 doivent rester sans correspondance. Aucun panel individuel ne peut être retenu
 de façon fiable avec les champs sectoriels seuls.
 
-Qualification initiale ; l'accès privé et la publication des agrégats ont
-depuis été confirmés par l'utilisateur :
+Qualification initiale : l'accès privé et la publication d'agrégats du jeu
+des périmètres ont été confirmés ; les droits des informations entreprises
+restent à confirmer :
 
 1. Documenter la source, le millésime et les droits ; les lignes individuelles
    restent internes et la licence exacte reste à confirmer.
@@ -283,20 +284,141 @@ depuis été confirmés par l'utilisateur :
    secteur économique ; conserver les rattachements multiples et leurs effets
    non additifs dans les métadonnées et l'interface.
 
-## 5. Catalogue des indicateurs proposés
+## 5. Catalogue des indicateurs Innovation
 
-Les identifiants sont stables à titre de proposition. « Conditionnel » signifie
-qu'une preuve de couverture, de droits et de qualité est indispensable avant
-publication. L'année et le périmètre sont propres à chaque indicateur.
+Ce catalogue recense les indicateurs **présents dans l'interface locale
+Tableaux**, et non toutes les données calculées par Athena. Les exemples sont
+fictifs. Les propositions non réalisées figurent séparément en §5.4.
 
-### 5.1 Brevets
+**Statut de mise en place**, apprécié sur le code et non sur la production :
+`full` = calcul disponible, avec ou sans affichage ; `partial` = calcul
+incomplet ou conditionnel ; `unstarted` = calcul non commencé. Le catalogue
+précise séparément l'affichage et les conditions propres à chaque sélection.
+Un calcul développé peut être indisponible faute de données publiées, activées
+ou suffisantes ; aucun statut ne vaut validation scientifique ou juridique.
 
-| ID         | Indicateur et calcul                                                                                                                                                                                     | Statut                                                                     |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| INN-BRE-01 | Nombre de familles INPADOC distinctes avec au moins un déposant rattaché à l'entité ; année de priorité **si elle est vérifiable**, sinon année de dépôt selon une règle validée et libellée comme telle | Conditionnel                                                               |
-| INN-BRE-02 | Part France : BRE-01 établissement / familles distinctes France, même périmètre, année et discipline                                                                                                     | Conditionnel ; ne pas utiliser la somme des établissements                 |
-| INN-BRE-03 | Familles avec au moins un déposant public et un déposant entreprise distincts                                                                                                                            | Exploration : qualification juridique et identifiants à valider            |
-| INN-BRE-04 | Familles par code CPC : famille distincte par code ; une famille multiclassée compte dans plusieurs codes                                                                                                | Conditionnel ; les catégories CPC ne s'additionnent pas sans dédoublonnage |
+**Périmètre commun.** Les brevets proviennent des familles scanR ayant au
+moins un déposant situé en France ou outre-mer ; la date retenue est le
+premier dépôt valide observé, non la priorité ni la délivrance. Les startups
+sont celles recensées comme liées à l'ESR ; France inclut les SIREN valides
+sans établissement résolu. Paysage, scanR et ROR servent aux rattachements.
+Une famille ou une startup peut compter pour plusieurs établissements : ne pas
+additionner leurs résultats. Les années récentes peuvent être incomplètes ; les
+panels ERC candidats sont exploratoires et non additifs. L'état manquant n'est
+pas un zéro. Plusieurs graphiques signalent les effectifs inférieurs à 20 comme
+peu fiables : ce seuil d'affichage n'est pas un seuil scientifique de publication.
+
+Sources principales : [scanR](https://scanr.enseignementsup-recherche.gouv.fr/),
+[recensement des startups ESR](https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-startup-esr-france/),
+[OpenAlex](https://openalex.org/), [Paysage](https://paysage.enseignementsup-recherche.gouv.fr/)
+et [ROR](https://ror.org/). Les jeux Bpifrance utilisés sont privés : la
+diffusion d'agrégats du jeu des périmètres a été autorisée ; les droits du jeu
+des informations entreprises restent à confirmer.
+
+### 5.1 Indicateurs affichés : brevets
+
+#### Familles de brevets — INN-BRE-01
+
+- **Sources :** familles INPADOC et dates de dépôt scanR ; référentiels de rattachement.
+- **Mise en place :** `full` ; chiffre clé et évolution annuelle.
+- **France :** calcul national et par établissement français.
+- **International :** non comparable entre pays : corpus sélectionné sur les déposants français.
+- **Lecture :** 100 familles en 2020 correspondent à 100 ensembles d'inventions apparentées, pas à 100 brevets délivrés.
+- **Utilisation :** comparer des volumes de dépôts observés à périmètre constant ; le volume ne mesure ni qualité ni valeur économique.
+
+#### Familles avec lien scientifique et taux de lien
+
+- **Sources :** familles et liens bibliographiques DOI scanR ; référentiels de rattachement.
+- **Mise en place :** `full` ; chiffre clé, évolution et comparaison entre établissements.
+- **France :** effectifs et taux nationaux et par établissement français.
+- **International :** non comparable entre pays : sélection française du corpus de brevets.
+- **Lecture :** 20 familles sur 100 ont au moins un DOI associé, soit 20 %. Dans le cadran établissements, comparer ce taux en fin de période et son évolution relative depuis la période de départ.
+- **Utilisation :** le lien DOI n'est pas nécessairement une citation ni un transfert. L'évolution est indisponible si le taux de départ ne permet pas de la calculer ; lire les effectifs et les établissements exclus.
+
+#### Intensité des liens NPR
+
+- **Sources :** DOI des liens bibliographiques non-brevet et familles scanR.
+- **Mise en place :** `partial` ; calcul et chiffre clé développés, mais la mesure est indisponible lorsque les DOI distincts ne peuvent pas être dédoublonnés sur la sélection.
+- **France :** calcul national et par établissement lorsque le dédoublonnage est possible.
+- **International :** non comparable entre pays : corpus de brevets centré sur la France.
+- **Lecture :** 30 DOI distincts pour 20 familles liées donnent 1,5 DOI par famille liée.
+- **Utilisation :** les DOI peuvent être communs à plusieurs familles ; les totaux de DOI ne s'additionnent pas librement entre années ou catégories. Ce n'est pas un score de qualité.
+
+#### Sous-classes CPC, taux de lien et RSI — INN-BRE-04
+
+- **Sources :** classifications CPC, familles et DOI scanR.
+- **Mise en place :** `full` ; histogramme des principales sous-classes, taux et RSI dans les détails et le tableau.
+- **France :** calcul national et par établissement ; le taux France sert de référence au RSI.
+- **International :** non comparable entre pays : le corpus est sélectionné sur la France et la référence est française.
+- **Lecture :** si 40 % des familles d'une sous-classe ont un lien et que le taux de l'ensemble des familles françaises est 20 %, le RSI vaut 2.
+- **Utilisation :** une famille multiclassée figure dans plusieurs CPC ; les barres ne sont pas additives. Vérifier les effectifs et éviter d'interpréter le RSI comme une mesure de transfert.
+
+#### Publications liées à une famille de brevets
+
+- **Sources :** DOI liés aux familles scanR et publications OpenAlex extraites et classées ; référentiels d'affiliation.
+- **Mise en place :** `partial` ; calcul conditionné aux fichiers OpenAlex et courbe développée.
+- **France :** calcul national ; par établissement si les fichiers d'affiliation nécessaires existent. Vue avec composantes indisponible.
+- **International :** non comparable entre pays : les familles sont sélectionnées sur les déposants français.
+- **Lecture :** 5 publications sur 100 extraites et classées ont un DOI relié à une famille, soit 5 %.
+- **Utilisation :** le dénominateur est limité aux publications extraites et classées ; les DOI ambigus sont exclus. Un DOI commun ne prouve ni citation ni transfert.
+
+#### Alignement des spécialisations scientifiques et technologiques
+
+- **Sources :** brevets et CPC scanR, publications OpenAlex, correspondances CPC → topics → panels ERC candidats.
+- **Mise en place :** `partial` ; calcul et nuage de points conditionnés à la disponibilité des agrégats scientifiques et technologiques.
+- **France :** la France sert de référence ; graphique par établissement français, pour la dernière année sélectionnée.
+- **International :** non comparable entre pays : référence française et corpus de brevets centré sur la France.
+- **Lecture :** un panel d'indice scientifique 2 et technologique 1 pèse deux fois plus dans les publications de l'établissement qu'en France, mais autant dans ses brevets.
+- **Utilisation :** chaque point est un panel candidat, les deux populations diffèrent et le seuil 1 est français. Le cadran décrit des profils, pas une preuve de transfert ; examiner les faibles effectifs.
+
+#### Pays des inventeurs et déposants
+
+- **Sources :** pays déclarés des inventeurs et déposants dans les familles scanR.
+- **Mise en place :** `full` ; carte de chaleur des 20 paires les plus fréquentes.
+- **France :** calcul pour la France et les établissements français, sur le corpus de familles sélectionné.
+- **International :** pays étrangers présents dans les paires, mais pas de comparaison internationale de portefeuilles : le corpus exige un déposant français.
+- **Lecture :** une case France–Allemagne compte les familles associant au moins un inventeur français et un déposant allemand.
+- **Utilisation :** une famille peut apparaître dans plusieurs cases ; une case absente n'est pas forcément nulle. Le pays déclaré ne prouve pas une captation économique.
+
+### 5.2 Indicateurs affichés : startups
+
+#### Créations annuelles de startups liées à l'ESR — INN-STU-01
+
+- **Sources :** recensement des startups ESR ; référentiels Paysage, scanR et ROR.
+- **Mise en place :** `full` ; histogramme annuel. La comparaison dédiée entre établissements est en préparation.
+- **France :** calcul national et par établissement français ; les SIREN sans rattachement résolu comptent seulement dans le total France.
+- **International :** non : recensement centré sur l'ESR français, sans dénominateur international comparable.
+- **Lecture :** 10 SIREN distincts créés en 2020 sont recensés comme liés à l'établissement.
+- **Utilisation :** c'est un flux de créations recensées, pas la preuve que l'établissement a créé 10 spin-offs ; tenir compte des rattachements multiples et du repérage incomplet.
+
+#### Répartition deeptech / non-deeptech
+
+- **Sources :** recensement ESR et périmètres startups Bpifrance.
+- **Mise en place :** `full` ; ventilation dans l'histogramme annuel.
+- **France :** calcul national et par établissement français, avec statut inconnu séparé.
+- **International :** non : recensement ESR et qualification BPI ne constituent pas une couverture internationale comparable.
+- **Lecture :** sur 10 créations, 4 peuvent être deeptech, 5 non-deeptech et 1 de statut inconnu.
+- **Utilisation :** classification BPI à la date d'observation, pas nécessairement à la création ; deeptech ne prouve pas un transfert ni un impact.
+
+#### Secteurs économiques — INN-STU-05
+
+- **Sources :** recensement ESR et périmètres startups Bpifrance.
+- **Mise en place :** `full` ; anneau des secteurs économiques. La ventilation détaillée par secteur deeptech est renvoyée par l'API, sans graphique dédié.
+- **France :** calcul national et par établissement français ; absences et conflits BPI distingués.
+- **International :** non : sources ESR/BPI centrées sur la France.
+- **Lecture :** 3 startups en santé parmi 10 créations affichées représentent 30 % de la sélection.
+- **Utilisation :** les secteurs décrivent une activité économique, pas une discipline ERC ; classification observée au millésime BPI. Les droits de diffusion des agrégats doivent être vérifiés.
+
+#### Panels ERC candidats des startups
+
+- **Sources :** recensement ESR, informations entreprises Bpifrance et correspondances OpenAlex → ERC.
+- **Mise en place :** `partial` ; calcul et barres développés sous réserve de disponibilité des agrégats et des correspondances.
+- **France :** calcul national et par établissement français quand l'enrichissement est disponible.
+- **International :** non : recensement ESR et qualification BPI sans couverture internationale comparable.
+- **Lecture :** une startup associée aux panels candidats LS1 et PE1 apparaît dans les deux barres.
+- **Utilisation :** ces barres ne sont pas additives ; le rapprochement ne démontre ni discipline scientifique ni transfert. Les droits de diffusion et la qualité du classement restent à vérifier.
+
+### 5.3 Détails techniques : brevets
 
 Une famille peut avoir plusieurs documents, dates et déposants. Dédoublonner sur
 `inpadocFamily`, conserver l'identifiant et la provenance ; si absent, isoler
@@ -408,10 +530,10 @@ pas que tous les autres identifiants du déposant sont corrects. Le contrôle
 d'ambiguïté compare les résultats de la règle commune, qui applique déjà ses
 propres priorités aux identifiants ayant plusieurs correspondances Paysage.
 
-Les tutelles RNSR et, si disponibles, celles de la lignée OpenAlex sont
-distinctes du lien direct. Elles représentent un rattachement analytique,
-pas une propriété juridique du brevet. L'absence complète de lignée est
-indiquée dans les métadonnées ; une lignée partielle provoque une erreur.
+Les tutelles scanR sont distinctes du lien direct. Pour les établissements
+français, la lignée OpenAlex n'ajoute pas de tutelles ; les établissements
+étrangers peuvent relever de la règle de lignée prévue par le contrat. Ces
+liens représentent un rattachement analytique, pas une propriété juridique.
 Les liens sont conservés par déposant source : les familles sans identifiant
 et les doublons doivent être exclus ou dédoublonnés avant tout comptage.
 Ce traitement est exploratoire : il ne publie aucun indicateur.
@@ -492,7 +614,7 @@ Le taux science est le nombre de familles avec DOI divisé par le nombre de
 familles ; l'intensité est le nombre de DOI distincts divisé par le nombre de
 familles avec DOI. Le RSI est le taux science de la catégorie divisé par le
 taux de l'ensemble France pour la même année. Les résultats restent provisoires :
-aucun seuil minimal n'est fixé et la couverture ainsi que la nature des liens
+aucun seuil minimal de publication n'est fixé et la couverture ainsi que la nature des liens
 doivent être validées. `brevets_publications` exclut les DOI OpenAlex ambigus ;
 un DOI commun ne prouve pas une citation. Les ratios sont publiables avec leur
 statut provisoire ; ne pas moyenner les années pour obtenir une période
@@ -505,98 +627,83 @@ technologiques et scientifiques et n'est pas une mesure causale. Les citations
 reçues par les familles de brevets et la classification public/privé ne sont
 pas disponibles dans les entrées actuelles.
 
-### 5.2 Autres partenariats de recherche
+### 5.4 Quatre propositions exploratoires à étudier
 
-| ID               | Indicateur et calcul                                                                                                              | Statut                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| INN-PRJ-04/05/06 | Labcom, Carnot, Cifre                                                                                                             | À obtenir et définir ; pas de zéro par défaut                                                                       |
+Ces croisements ne sont **ni calculés ni affichés** : mise en place
+`unstarted`, même si certains de leurs indicateurs élémentaires existent déjà.
+Elles comparent prioritairement des établissements français, et non des pays :
+les brevets actuellement mobilisés et le recensement ESR sont centrés sur la
+France. Une comparaison internationale exigerait des sources harmonisées,
+des droits et une couverture comparables, non démontrés aujourd'hui.
 
-### 5.3 Copublications et mentions d'entreprises
+Pour tous les cadrans, chaque point représente un établissement ; les lignes
+de séparation pourraient être les médianes du groupe comparable, calculées sur
+les seuls établissements éligibles et indiquées sur le graphique. Une autre
+référence doit être explicitée. Afficher période, groupe, volumes, dénominateurs,
+couverture et exclusions ; signaler ou masquer les faibles effectifs selon un
+seuil à valider. Un quadrant n'est pas intrinsèquement meilleur : éviter
+classements et conclusions causales.
 
-| ID         | Indicateur et calcul                                                                                                            | Statut                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| INN-COP-01 | Publications distinctes avec au moins une affiliation d'entreprise dans la liste d'auteurs, par année de publication et entité | Candidat prioritaire pour mesurer la coproduction scientifique public-privé ; affiliations, classification des organisations et couverture restent à qualifier |
-| INN-COP-02 | COP-01 / publications de l'entité dans le **même univers observable**, par année et panel                                      | Candidat si la couverture des affiliations d'entreprises est mesurable et comparable             |
-| INN-ACK-01 | Publications distinctes avec au moins une entreprise privée détectée dans les remerciements, par année de publication et entité | Exploration ; les remerciements ne prouvent ni co-publication, ni financement, ni transfert       |
-| INN-ACK-02 | ACK-01 / publications du **même univers observable**, par entité, année et panel                                                | Exploration ; seulement si l'observabilité est mesurable                                         |
-| INN-ACK-03 | Entreprises distinctes mentionnées dans les remerciements sur la sélection                                                      | Ultérieur ; nécessite des identifiants désambiguïsés et un recalcul des distincts sur la période |
+#### Piste 1 — Brevets et créations de startups rapportés aux publications
 
-La co-signature d'une entreprise est un signal plus direct de coproduction que
-sa seule mention dans les remerciements, mais ne prouve pas l'usage d'un résultat
-ni une relation contractuelle. Une mention n'est pas nécessairement un
-financement, un partenariat direct avec l'établissement, ni une innovation.
-Un indicateur de financement distinct exige une règle validée sur `role` et un
-échantillon annoté. Ne jamais supposer que l'absence de mention signifie
-absence de financement : distinguer texte absent, extraction indisponible,
-extraction sans entreprise et résultat positif. Pour COP-01/02, la disponibilité
-et l'identification des affiliations d'entreprises doivent d'abord être
-démontrées ; ne pas assimiler les remerciements à une co-signature. Une
-publication scanR sans correspondance OpenAlex n'est pas un zéro ; la conserver
-dans les contrôles.
+- **Question et graphique :** cadran des profils de production de brevets et de créations de startups liées à l'ESR, en tenant compte d'une approximation commune de la taille scientifique.
+- **Calcul :** pour chaque établissement et une même période, axe horizontal = familles distinctes / publications OpenAlex extraites et classées ; axe vertical = SIREN distincts créés / ces mêmes publications, par exemple pour 1 000 publications. Afficher aussi les trois volumes. Exclure les dénominateurs nuls et expliciter les filtres, la date des données et la population d'établissements.
+- **Sources et rapprochement :** familles scanR, startups ESR, publications OpenAlex et référentiels Paysage/scanR/ROR ; jointure par établissement résolu, pas entre inventions, entreprises et articles.
+- **France :** envisageable pour les établissements français, après contrôle des rattachements et de la représentativité du dénominateur. **International :** non comparable avec les sources actuelles, centrées sur la France.
+- **Lecture :** un point au-dessus et à droite des médianes présente, dans le périmètre observé, davantage de familles et de créations par publication que la moitié du groupe sur chaque axe.
+- **Limites :** la publication n'est qu'un indicateur imparfait de taille, défavorable à certains profils disciplinaires ; les règles de rattachement des trois sources peuvent différer. Une même fenêtre ne prouve aucun lien entre les objets et ignore les décalages de valorisation. Comparer des groupes et domaines pertinents ; si les périmètres ne sont pas suffisamment cohérents, ne pas publier le ratio.
 
-Pour les indicateurs ACK, l'appariement repose sur un identifiant OpenAlex
-explicite s'il est vérifié, sinon DOI
-normalisé, unique et non ambigu dans les deux sources ; exclure les collisions
-et les reporter. Retenir la même population de publications appariées pour le
-numérateur et le dénominateur, avec mêmes filtres de type, année, revue, topic
-et affiliation. La simple division par tous les articles OpenAlex biaiserait
-la part lorsque scanR n'observe qu'une fraction des remerciements. Si le
-traitement des remerciements ne peut être distingué de l'absence de données,
-ne pas publier ACK-02 : publier au mieux un nombre détecté, accompagné du taux
-de couverture et du biais possible.
+#### Piste 2 — Publications avec mention d'entreprise et publications liées à un brevet
 
-### 5.4 Startups
+- **Question et graphique :** cadran comparant les signaux de mention d'entreprise et de lien bibliographique brevet au sein des publications d'un établissement.
+- **Calcul :** constituer d'abord un même ensemble de publications de l'établissement, pour une période et des filtres donnés, appariées sans ambiguïté et dont les remerciements sont effectivement observables. Axe horizontal = part avec au moins une entreprise privée détectée dans les remerciements ; axe vertical = part dont le DOI est relié à au moins une famille scanR. Utiliser ce même dénominateur pour les deux axes et afficher le nombre de publications cumulant les deux signaux.
+- **Sources et rapprochement :** `scanr-publications` pour les mentions, OpenAlex pour les publications et affiliations, `scanr-patents` pour les DOI liés ; identifiant OpenAlex vérifié ou DOI normalisé unique et non ambigu, puis établissement résolu.
+- **France :** envisageable par établissement après contrôle de l'observabilité et de la couverture des deux liens. **International :** non comparable : le corpus de brevets est sélectionné sur la France et la couverture mondiale des remerciements n'est pas démontrée.
+- **Lecture :** 20 % sur l'axe horizontal signifie que 20 publications sur 100 publications comparables ont une mention détectée ; 10 % sur l'axe vertical signifie que 10 sur ces mêmes 100 ont un lien brevet. Les deux groupes peuvent se recouper.
+- **Limites :** si texte absent, extraction indisponible et absence de mention ne sont pas distinguables, ne pas publier la part. Une mention ne prouve ni financement ni co-signature ; le DOI ne prouve ni citation ni transfert. Un établissement positionné sur les deux axes n'implique pas que la même entreprise participe au brevet.
 
-| ID         | Indicateur et calcul                                                                                                            | Statut                                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| INN-STU-01 | SIREN distincts créés dans l'année, liés à une structure ESR ; date de création du SIREN                                          | Calcul serveur disponible. Indicateur de flux de création, pas preuve à lui seul d'une innovation issue de la recherche                           |
-| INN-STU-02 | SIREN distincts actifs **à la date d'observation du millésime**                                                                 | Conditionnel ; photographie de stock, pas une série historique ni une mesure de survie                                                              |
-| INN-STU-03 | Survie à 3 ou 5 ans d'une cohorte de création                                                                                   | Priorité d'enrichissement ; nécessite historique fiable des fermetures, dates, cohorte complète et censure                                          |
-| INN-STU-04 | Startups créées dans l'année et liées à l'établissement, avec au moins un incubateur public renseigné (`incubateur_public_lib`) | Secondaire ; ne prouve pas que l'accompagnement a eu lieu l'année de création ni son effet                                                         |
-| INN-STU-05 | Créations de startups par secteur, secteur deeptech, greentech ou industrie BPI                                                  | Segmentation conditionnelle, toutes disciplines ; ne pas assimiler un secteur économique à un domaine ERC                                          |
-| INN-STU-06 | Entreprises nouvelles avec preuve documentée d'un lien de valorisation avec la recherche publique (licence, copropriété de brevet ou statut de spin-off vérifié) | Indicateur stratégique prioritaire, mais à construire ; critères, sources et liens juridiques à valider avant de parler de « spin-off de recherche » |
-| INN-STU-07 | Montant des aides publiques d'innovation effectivement attribuées aux startups liées à la recherche, par année, dispositif et type d'aide | Conditionnel ; distinguer subvention, avance remboursable, prêt et conversion ; ne pas attribuer une aide à l'établissement sans bénéficiaire vérifié |
-| INN-STU-08 | Levées de fonds privés des startups liées à la recherche, par année et stade ; montant et nombre d'événements distincts             | Conditionnel ; devise, doublons, couverture des événements et lien à la recherche à qualifier ; indicateur de financement/traction, pas de valeur créée |
-| INN-STU-09 | Croissance de l'emploi et/ou du chiffre d'affaires d'une cohorte de startups liées à la recherche                                 | Ultérieur ; exige des observations datées, comparables et suffisamment complètes ; publier médiane et couverture plutôt qu'une somme seule           |
+#### Piste 3 — Startups déposantes et startups remerciées
 
-`structures_liees` décrit un lien ESR, pas forcément une création attribuable
-exclusivement à l'établissement. Une startup multi-liée compte une fois pour
-chaque ROR résolu. SIREN est une chaîne de neuf chiffres, zéros initiaux inclus ;
-signaler les identifiants absents ou invalides et ne pas les dédoublonner
-arbitrairement. Dates de création manquantes : conserver en contrôle, hors
-séries annuelles ; statut inconnu : hors numérateur **et** dénominateur d'un
-éventuel taux de survie, avec nombre d'exclusions. Ne pas déduire qu'une
-startup active à la date du millésime l'était à toutes les dates antérieures.
-Pour la survie, fixer l'âge, la date d'observation, la gestion des fermetures
-partielles et des observations censurées ; une cohorte trop récente n'est pas
-éligible. Afficher les biais de repérage, la date du millésime et les années
-récentes provisoires.
+- **Question et graphique :** cadran des établissements selon la présence de leurs startups ESR dans les dépôts de brevets et les remerciements de publications.
+- **Calcul :** définir une cohorte de SIREN ESR distincts créés sur une même période, liés à l'établissement, puis une fenêtre d'observation commune et une date de coupure. Axe horizontal = part de la cohorte identifiée comme déposante d'au moins une famille ; axe vertical = part identifiée dans au moins un remerciement. Montrer aussi le nombre de startups présentes sur les deux axes et les effectifs exclus ou non résolus.
+- **Sources et rapprochement :** recensement ESR par SIREN ; déposants `scanr-patents` par identifiant ; mentions `scanr-publications` reliées à une entreprise via référentiel scanR/SIREN et désambiguïsation contrôlée. Les SIREN sont des chaînes de neuf chiffres, zéros initiaux compris.
+- **France :** faisabilité exploratoire par établissement, à condition de mesurer l'identification des entreprises et la couverture des deux sources sur la cohorte. **International :** non : les startups ESR et brevets observés ne constituent pas une population mondiale comparable.
+- **Lecture :** un point à 30 % et 10 % indique que 30 startups sur 100 sont identifiées comme déposantes et 10 sur les mêmes 100 comme remerciées ; cela ne signifie pas que ces 10 sont aussi déposantes.
+- **Limites :** une entreprise non retrouvée n'est pas nécessairement sans brevet ou sans mention ; ne publier des proportions qu'après qualification de la couverture et du statut des non-appariés. Cohortes récentes censurées, changements de nom ou de SIREN, filiales et doublons exigent des règles documentées. Le lien à l'ESR ne prouve pas une spin-off ni un transfert.
 
-INN-STU-01 compte des entreprises recensées comme liées à l'ESR ; il
-ne qualifie pas en soi une spin-off ou un transfert de technologie. Pour
-INN-STU-06, exiger une preuve explicite et conserver son type, sa date et sa
-source ; ne pas déduire le lien de recherche du seul secteur deeptech, d'un
-fondateur chercheur supposé ou d'une proximité géographique. Pour INN-STU-07/08,
-dédoublonner sur l'identifiant d'événement et le SIREN, séparer aides et levées
-privées, convertir les devises uniquement avec une règle publiée, et préciser
-si le montant est annoncé, engagé ou versé. Les copies BPI actuellement
-disponibles ne suffisent pas à établir à elles seules une série exhaustive ni
-un lien causal avec les financements publics de recherche.
+#### Piste 4 — Brevets liés à des publications remerciant des entreprises
 
-### 5.5 Priorité décisionnelle
+- **Question et graphique :** pour chaque établissement, comparer dans des barres empilées les familles associées à au moins une publication observable remerciant une entreprise, puis distinguer celles pour lesquelles une entreprise remerciée est aussi déposante et, parmi elles, celles identifiées comme startup ESR.
+- **Calcul :** dédoublonner les familles INPADOC sur la sélection ; relier une famille à ses publications par DOI unique, puis à une mention et, seulement après résolution fiable, à l'identifiant du déposant. Pour les familles avec mention, appliquer une priorité exclusive : startup ESR également déposante ; sinon autre entreprise identifiée également déposante ; sinon identité non résolue ; sinon aucune entreprise remerciée identique au déposant. Afficher séparément les familles sans mention détectée et celles dont l'observabilité est insuffisante. Si plusieurs publications sont liées, une famille n'est négative que si toutes les publications retenues sont observables et sans mention ; sinon son état est inconnu. Publier effectifs et exclusions ; pour une part, définir un dénominateur de familles dont toutes les publications liées retenues sont observables, sans sélection différente selon le résultat.
+- **Sources et rapprochement :** `scanr-patents` (famille, DOI, déposants), `scanr-publications` (DOI et mentions), référentiel d'organisations et SIREN du recensement ESR. Fixer la fenêtre de dépôt, la fenêtre de publication liée et la date de coupure : une publication peut précéder ou suivre le dépôt.
+- **France :** potentiel par établissement français ou sous-classe CPC, après contrôle de l'appariement et de la couverture ; les CPC peuvent se recouper. **International :** non : familles sélectionnées sur un déposant français, sans base mondiale comparable.
+- **Lecture :** si 12 familles ont une publication remerciant une entreprise et que 3 ont la même entreprise identifiée comme déposante, ces 3 constituent un sous-ensemble des 12, pas nécessairement des transferts avérés.
+- **Limites :** le nom d'une entreprise remerciée ne suffit pas à établir son identité juridique ; une correspondance incertaine reste non résolue. Le lien famille–publication est bibliographique : il ne prouve pas une citation, une licence ou la propriété du résultat. Un déposant identique et une mention ne démontrent ni contrat ni financement.
 
-| Priorité | Mesures à privilégier | Question de politique publique |
-| -------- | --------------------- | ------------------------------ |
-| 1 — Résultats reliés à la recherche | Brevets (INN-BRE-01, avec portée géographique et copropriété en contexte), publications coproduites avec des entreprises (INN-COP-01), créations avec preuve de valorisation (INN-STU-06) | La recherche débouche-t-elle sur des connaissances transférées et des collaborations identifiables ? |
-| 2 — Transfert et passage à l'échelle | Licences et revenus de licence à définir ; survie et croissance des cohortes (INN-STU-03/09) ; aides et levées (INN-STU-07/08) comme facteurs de contexte | Les résultats sont-ils transférés, maintenus et financés au-delà de leur création ? |
-| 3 — Capacité de coopération | Dispositifs Labcom/Carnot/Cifre lorsque les données et définitions sont établies | Le système sait-il mobiliser des partenaires et des ressources pour la recherche collaborative ? |
-| Contexte, pas résultat | Créations ESR (INN-STU-01), stock à date (INN-STU-02), secteurs/deeptech (INN-STU-05), mentions dans les remerciements (INN-ACK-01/03) | Quelle est la taille et la composition des dispositifs observés, sans leur attribuer un impact non démontré ? |
+#### Conditions communes de faisabilité
 
-Les licences, revenus de licences et produits de recherche effectivement adoptés
-devraient être documentés comme besoins prioritaires de source : ils mesurent
-plus directement le transfert que les seules créations d'entreprises, mais ne
-sont pas observables dans les jeux actuellement qualifiés. Ne pas remplacer
-leur absence par un indicateur de levée de fonds ou de nombre de startups.
+Le schéma ScanR contient `structured_acknowledgments.private_companies` avec
+notamment `mention`, `name` et `role`, ainsi que les identifiants des
+déposants. Une exploration limitée du MCP a trouvé des rôles autres que le
+financement et une organisation dont la classification privée est douteuse.
+Le champ n'est pas un identifiant SIREN garanti : qualifier les noms et la
+nature privée, désambiguïser, conserver les preuves et vérifier manuellement
+un échantillon avant toute attribution. Mesurer précision, couverture,
+ambiguïtés et exclusions, sans extrapoler cet échantillon à l'ensemble.
+
+Une mention n'est pas automatiquement un financement, une co-publication ou
+un partenariat direct. Pour un indicateur de financement, valider la
+sémantique de `role` et constituer un échantillon annoté. Distinguer texte
+absent, extraction indisponible, extraction sans mention et résultat positif.
+La co-signature avec une entreprise est une autre information, à identifier
+dans les affiliations, et ne démontre pas non plus un transfert.
+
+Surveiller les doublons, les DOI ambigus et les défauts de rattachement ; les
+exclure des appariements fiables et publier leur nombre. Contrôler les droits
+de réutilisation, notamment BPI, ainsi que les petites cellules avant diffusion.
+Les financements, levées, survies, licences et spin-offs vérifiées restent des
+besoins distincts : ces propositions ne remplacent pas leurs sources ni leur
+validation.
 
 ## 6. Comparaison internationale
 
@@ -607,7 +714,7 @@ avec une référence indépendante avant publication.
 
 | Axe           | Décision proposée                                                                                                                                                                                                                                          |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brevets       | À étudier : évaluer la sélection de `scanr-patents`. Si elle est centrée sur la France, explorer une source mondiale telle que PATSTAT, sous réserve de droits, coûts, accès et méthode homogène. Ne pas promettre une comparaison partageable à ce stade. |
+| Brevets       | Le calcul actuel sélectionne les familles ayant un déposant français. Explorer une source mondiale telle que PATSTAT, sous réserve de droits, coûts, accès et méthode homogène. Ne pas promettre une comparaison partageable à ce stade. |
 | Remerciements | Non par défaut : il faut une extraction mondiale comparable et un univers observable par pays.                                                                                                                                                             |
 | Startups      | Non : jeu ESR centré sur la France, pas de dénominateur international comparable.                                                                                                                                                                          |
 
@@ -629,18 +736,17 @@ ayant des populations différentes.
 
 ## 7. Lots et critères de passage
 
-| Lot                 | Livrable                                                                                                                   | Porte de passage                                                                                                                                                                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — qualification   | Schémas et premiers profils des sources startups ; points à résoudre documentés en §4.1                                      | Compléter les mesures de rattachement startups et confirmer les droits de redistribution                                                                                                      |
-| 1 — startups        | Un graphique d'évolution STU-01 toutes disciplines ; STU-04 hors périmètre                                           | Appliquer la règle commune d'affiliation, contrôler les SIRET non résolus et afficher les limites de couverture ; les lignes sans lien comptent dans le total France, jamais dans un établissement |
-| 2 — enrichissements | COP-01/02 si les affiliations d'entreprises sont observables ; ACK-01/02 en mesure secondaire ; classification ERC des brevets/projets si validée | Validation métier de chaque mesure et de la classification ; couverture démontrée                                                                                                                |
-| 3 — extensions      | Spin-offs avec preuve de valorisation, survie/croissance, financement startup contextualisé, licences, Labcom/Carnot/Cifre et brevets internationaux | Sources et droits obtenus, définitions et contrôles validés ; ne pas faire des financements ou créations un résultat d'innovation en soi |
+| Étape | État ou piste | Porte de passage |
+| --- | --- | --- |
+| Qualification | Sources et premiers contrôles décrits en §4 ; calculs et vues existants au §5.1–5.2 | Compléter les mesures de rattachement et confirmer les droits de redistribution et l'activation des données |
+| Croisements | Quatre propositions au §5.4, non commencées | Valider observabilité, appariements, dénominateurs et effectifs avant publication |
+| Extensions | Spin-offs avec preuve de valorisation, survie/croissance, financements, licences, Labcom/Carnot/Cifre et brevets internationaux | Obtenir sources et droits, valider définitions et couverture ; ne pas faire des financements ou créations un résultat d'innovation en soi |
 
 Les lots sont indépendants par source : l'échec d'une source optionnelle ne doit
 pas empêcher la production des autres, mais doit apparaître dans les métadonnées
 et dans l'interface. Une source explicitement demandée et absente fait échouer
 son étape ; pas de succès factice. Les seuils de qualité et le niveau de risque
-acceptable sont à arrêter avec les utilisateurs après les mesures du lot 0.
+acceptable sont à arrêter avec les utilisateurs après qualification des sources.
 
 ## 8. Proposition d'implémentation technique
 
@@ -661,7 +767,7 @@ La pagination Elasticsearch, si retenue, doit être complète et stable, avec
 snapshot/version, reprise, contrôles de volume et erreurs explicites ; ne pas
 prendre les premiers résultats d'une recherche pour le jeu complet.
 
-### 8.2 Fonctions principales à créer
+### 8.2 Fonctions existantes et pistes techniques
 
 Noms indicatifs, à ajuster aux interfaces du dépôt ; pas d'obligation de créer
 tous les modules dès le premier lot.
@@ -724,10 +830,10 @@ si le périmètre mondial est justifié, pas pour un jeu franco-français.
    index, fichiers versionnés et manifeste. Les collections startups réutilisent
    le registre `entites` et filtrent leur sélecteur par les ROR des effectifs,
    sans élargir les sélecteurs des autres onglets.
-4. Adapter le contrat et le consommateur **tableaux** dans son propre dépôt :
+4. Maintenir le contrat et le consommateur **tableaux** dans son propre dépôt :
    API, filtres et vues. Ne pas supposer que l'aperçu HTML Athena constitue
-   le dashboard final. Les lignes individuelles BPI restent internes ; les
-   agrégats ont été autorisés par l'utilisateur.
+   le dashboard final. Les lignes individuelles BPI restent internes ; confirmer
+   les droits de diffusion des agrégats pour chaque jeu BPI utilisé.
 5. Pour chaque carte ou tableau : libellé de mesure, unité, année de référence,
    source/millésime, comptage entier, état, discipline et couverture ; donner
    accès à la méthode. Périodes, panels et pays indisponibles doivent être
@@ -745,26 +851,26 @@ liés aux petites cellules restent à vérifier avant activation.
 
 L'onglet Innovation présente l'évolution annuelle de `INN-STU-01` : SIREN distincts
 créés pendant la période commune `ANNEE_MIN`–`ANNEE_MAX`, dans la limite de la
-couverture de la source (recensement depuis 2012). Les filtres d'année et
+couverture de la source (repérage plus fiable depuis 2012). Les filtres d'année et
 d'établissement sont ceux des autres onglets ; une donnée absente ne vaut pas
-zéro. Les panels ERC candidats sont exploratoires. Une startup compte une fois par ROR auquel elle est
-rattachée, y compris les tutelles OpenAlex disponibles ; les effectifs par
+zéro. Les panels ERC candidats sont exploratoires. Une startup compte une fois
+par ROR auquel elle est rattachée selon Paysage et scanR ; les effectifs par
 établissement ne sont donc pas additifs. France compte une fois chaque SIREN
 valide, y compris les startups sans lien exploitable.
 
 Le pipeline facultatif `startups` télécharge
-`fr-esr-startup-esr-france` et un jeu privé via `utils_ods` (`ODS_API_KEY`
+`fr-esr-startup-esr-france` et deux jeux BPI privés via `utils_ods` (`ODS_API_KEY`
 requis), joint les SIREN exacts et applique aux SIRET la règle commune
-Paysage (repli SIREN et successeurs), puis les tutelles scanR et la lignée
-OpenAlex lorsqu'elles sont disponibles. Si les fichiers de lignée manquent,
-les tutelles OpenAlex ne sont pas ajoutées et les métadonnées le signalent.
+Paysage (repli SIREN et successeurs), puis les tutelles scanR. Il n'ajoute pas
+la lignée OpenAlex aux établissements français ; une vue distincte inclut
+éventuellement les établissements composantes.
 Il garde localement les lignes brutes et les contrôles, puis
 produit des agrégats, une liste de ROR résolus et des métadonnées. Les
 collections publiables sont `startups` et `startups_meta` ; les
 établissements sont dans `entites`. L'API en lecture seule expose
 `/suivi-recherche/innovation/startups/meta`, `/entites` et `/evolution` avec
-`{ data, provenance }`; le client utilise le même sélecteur d'établissement et
-de période que les autres onglets, mais masque le filtre de discipline.
+`{ data, provenance }` ; le client utilise le sélecteur d'établissement et
+de période commun et peut filtrer sur les panels ERC candidats exploratoires.
 
 L'étape ne fait pas partie du calcul par défaut. `publish()` écrit les fichiers ;
 aucune exécution de `publish_mongo()`, activation de collections, inscription
@@ -776,9 +882,9 @@ La jointure BPI est comprise dans le calcul : les startups sans correspondance
 conservent des secteurs non renseignés et `is_deeptech` null. Les agrégats
 sont dans `startups` et leurs contrôles dans `startups_meta.bpi`. Le contrat et
 les précautions de millésime sont décrits dans [le contrat](../CONTRAT_DONNEES.md).
-Le profil présente les répartitions par secteur économique et, pour un secteur
-sélectionné, par `secteur_deeptech` parmi les startups avec `is_deeptech=true`
-(`INN-STU-05`). Ces vues sont descriptives : la classification provient de
+Le profil affiche la répartition par secteur économique (`INN-STU-05`) ;
+la répartition détaillée par `secteur_deeptech` est fournie par l'API sans
+graphique dédié. Ces vues sont descriptives : la classification provient de
 l'instantané BPI, pas nécessairement de l'année de création. Le champ
 incubateur public renseigné n'est pas affiché comme indicateur d'innovation :
 il ne mesure ni l'innovation ni l'effet d'un accompagnement, et son absence
@@ -796,7 +902,8 @@ Prévoir des jeux synthétiques et quelques contrôles manuels reproductibles :
 - Une startup multi-liée, SIREN à zéro initial, date manquante ou SIRET non
   résolu : dédoublonnage par ROR et conservation des exclusions ; statut actuel
   non extrapolé aux années précédentes.
-- Une publication avec plusieurs mentions d'une même entreprise : ACK-01 = 1 ;
+- Pour une future mesure de mentions, une publication avec plusieurs mentions
+  d'une même entreprise compte une fois ;
   DOI ambigu, texte non observable et aucune mention traités séparément ; part
   calculée sur le même univers observable, `null` si dénominateur nul.
 - Un objet sans panel apparaît toutes disciplines, pas dans un panel ; aucun
