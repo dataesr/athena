@@ -134,12 +134,12 @@ def _sql_extract(url: str, annee_min: int, types: tuple) -> str:
 
 def extract_one(s3_url: str, out_works: Path, out_inst: Path,
                 annee_min: int = 2015, types: tuple = ("article", "review"),
-                retries: int = 3) -> dict:
+                retries: int = 3, overwrite: bool = False) -> dict:
     """Extrait un fichier du snapshot. Renvoie {'works': n, 'work_inst': n},
-    ou {} si le fichier était déjà extrait."""
+    ou {} si le fichier était déjà extrait et overwrite=False."""
     name = _out_name(s3_url)
     f_works, f_inst = Path(out_works) / name, Path(out_inst) / name
-    if f_works.exists() and f_inst.exists():
+    if not overwrite and f_works.exists() and f_inst.exists():
         return {}
     # Deux sorties : works/ (une ligne par article, sans la liste d'institutions)
     # et work_inst/ (une ligne par article x institution : unnest « déplie »
@@ -158,6 +158,7 @@ def extract_works(annee_min: int = 2015,
                   test: bool = False,
                   limit: int = None,
                   refresh_manifest: bool = False,
+                  overwrite: bool = False,
                   verbose: bool = True) -> dict:
     """Extrait les works du snapshot vers <data_dir>/works et <data_dir>/work_inst.
 
@@ -170,6 +171,7 @@ def extract_works(annee_min: int = 2015,
     test          : True -> un seul fichier (le plus gros)
     limit         : ne traiter que les `limit` premiers fichiers (essais)
     refresh_manifest : True -> re-télécharger le manifest (nouveau snapshot trimestriel)
+    overwrite     : True -> réextraire depuis le manifest présent (refresh_manifest=False)
     verbose       : afficher la progression
 
     Renvoie {'fichiers', 'extraits', 'deja_faits', 'lignes', 'erreurs', 'minutes'}.
@@ -181,6 +183,10 @@ def extract_works(annee_min: int = 2015,
 
     manifest_path = Path(manifest_path) if manifest_path else data_dir / "works_manifest.json"
     deja = list(out_works.glob("*.parquet"))
+    if overwrite and (refresh_manifest or not manifest_path.is_file()):
+        raise RuntimeError(
+            f"La ré-extraction de {data_dir} exige le manifest existant "
+            f"({manifest_path}) et refresh_manifest=False.")
     if (refresh_manifest or not manifest_path.exists()) and deja:
         # Garde-fou : ne jamais compléter une extraction existante avec la liste de
         # fichiers d'un AUTRE snapshot (les deux se mélangeraient, avec des doublons)
@@ -206,15 +212,38 @@ def extract_works(annee_min: int = 2015,
         noms = [_out_name(u) for u in urls]
         complets = sum((out_works / n).exists() and (out_inst / n).exists() for n in noms)
         partiels = sum((out_works / n).exists() != (out_inst / n).exists() for n in noms)
-        print(f"Dossier {data_dir} — snapshot {manifest.get('source', 'public')} du {manifest.get('date')} : "
-              f"{len(urls)} fichiers, {complets} déjà extraits, {len(urls) - complets} à lire sur S3"
-              + (f" (dont {partiels} extraits à moitié, interrompus en cours d'écriture)" if partiels else ""))
+        if overwrite:
+            print(f"Dossier {data_dir} — snapshot {manifest.get('source', 'public')} du {manifest.get('date')} : "
+                  f"{len(urls)} fichiers à réextraire sur S3")
+        else:
+            print(f"Dossier {data_dir} — snapshot {manifest.get('source', 'public')} du {manifest.get('date')} : "
+                  f"{len(urls)} fichiers, {complets} déjà extraits, {len(urls) - complets} à lire sur S3"
+                  + (f" (dont {partiels} extraits à moitié, interrompus en cours d'écriture)" if partiels else ""))
 
-    r = run_files(urls, lambda u: extract_one(u, out_works, out_inst, annee_min, tuple(types)),
+    r = run_files(urls, lambda u: extract_one(u, out_works, out_inst, annee_min, tuple(types),
+                                               overwrite=overwrite),
                   workers=workers, verbose=verbose)
     return {"fichiers": r["fichiers"], "extraits": r["traites"], "deja_faits": r["deja_faits"],
             "lignes": r["lignes"].get("works", 0), "erreurs": r["erreurs"], "minutes": r["minutes"]}
 
+def force_extract_works() -> dict:
+    """Réextrait les works du snapshot sélectionné depuis son manifest existant."""
+    data_dir = Path(DATA_DIR)
+    params_path = data_dir / "extract_params.json"
+    params = json.loads(params_path.read_text()) if params_path.is_file() else {}
+    if not isinstance(params, dict):
+        raise ValueError(f"Paramètres d'extraction invalides dans {params_path}")
+    kwargs = {}
+    if "annee_min" in params:
+        if not isinstance(params["annee_min"], int) or isinstance(params["annee_min"], bool):
+            raise ValueError(f"Année minimale d'extraction invalide dans {params_path}")
+        kwargs["annee_min"] = params["annee_min"]
+    if "types" in params:
+        if not isinstance(params["types"], list) or not all(
+                isinstance(value, str) for value in params["types"]):
+            raise ValueError(f"Types d'extraction invalides dans {params_path}")
+        kwargs["types"] = tuple(params["types"])
+    return extract_works(data_dir=str(data_dir), overwrite=True, **kwargs)
 
 def check_duplicates(data_dir: str = DATA_DIR) -> dict:
     """Chaque work ne doit apparaître qu'une fois dans <data_dir>/works."""

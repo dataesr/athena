@@ -13,7 +13,8 @@ from project.server.main.prix import compute_prix
 from project.server.main.prix_disciplines import compute_prix_disciplines
 from project.server.main.publications_auteurs import extraire_publications
 from project.server.main.export_dashboard import build_dashboard
-from project.server.main.extract_works import extract_snapshot, summary, check_duplicates
+from project.server.main.extract_works import (extract_snapshot, force_extract_works,
+                                               summary, check_duplicates)
 from project.server.main.pipeline import (step_anr, step_awards, step_brevets, step_horizon_topics,
                                           step_projets_scanr, step_startups)
 from project.server.main.indicators import compute_indicators
@@ -21,7 +22,7 @@ from project.server.main.logger import get_logger
 from project.server.main.openalex_s3 import diagnose_daily
 from project.server.main.projects import generate_projects
 from project.server.main.publish import publish, publish_mongo
-from project.server.main.config import AWARDS_SNAPSHOT, PERIMETRES, SNAPSHOT
+from project.server.main.config import AWARDS_SNAPSHOT, DATA_DIR, PERIMETRES, SNAPSHOT
 from project.server.main.referentiel import build_referentiel, build_tutelles_rnsr
 from project.server.main.top_journals import compute_top_journals, top_journals_from_review
 from project.server.main.top10_citations import compute_top10
@@ -43,12 +44,13 @@ logger = get_logger(__name__)
 #                                               projets scanR, /data/awards/<date>/) ; absentes : config.py
 #   GET /compute                                liste des étapes (sans rien lancer)
 # Résultat de la tâche (GET /tasks/<id>) : durée en minutes de chaque étape lancée.
-ETAPES = ["diagnose_daily", "referentiel", "tutelles_rnsr", "extract_snapshot", "summary",
+ETAPES = ["diagnose_daily", "referentiel", "tutelles_rnsr", "extract_snapshot", "force_extract_works", "summary",
           "check_duplicates", "disciplines", "top_journals", "top10", "erc", "prix", "indicators",
           "publications", "prix_disciplines", "viviers", "copublications", "awards",
           "projets_scanr", "horizon_topics", "anr", "startups", "brevets", "publish", "publish_mongo", "dashboard"]
 # Lancées seulement si demandées explicitement dans "steps" (contrôles, chargement en base)
-HORS_DEFAUT = ["diagnose_daily", "summary", "check_duplicates", "awards", "projets_scanr", "horizon_topics", "anr", "startups", "brevets", "publish_mongo"]
+HORS_DEFAUT = ["diagnose_daily", "summary", "check_duplicates", "force_extract_works", "awards",
+               "projets_scanr", "horizon_topics", "anr", "startups", "brevets", "publish_mongo"]
 PAR_DEFAUT = [e for e in ETAPES if e not in HORS_DEFAUT]
 
 
@@ -258,6 +260,8 @@ def _compute(args: dict) -> dict:
 #    réutilisés (seul ce qui manque est relu).
 # ---------------------------------------------------------------------------
     etape("extract_snapshot", extract_snapshot, SNAPSHOT)
+    # Réextraction manuelle après une évolution du code d'extraction (voir ETAPES).
+    etape("force_extract_works", force_extract_works)
 
     # Contrôles (lecture locale seulement, rien n'est téléchargé ni écrit)
     etape("summary", summary)             # volumes par année, part avec un pays, nombre d'articles France

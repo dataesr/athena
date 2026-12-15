@@ -20,7 +20,8 @@ dans [CONTRAT_DONNEES.md](CONTRAT_DONNEES.md).
 | # | Fonction | Rôle |
 |---|---|---|
 | 0 | `referentiel.build_referentiel()` | référentiel Paysage / scanR : noms, sigles, catégories des établissements |
-| 1–2 | `extract_works.extract_snapshot(date)` | extraction du snapshot OpenAlex (articles, institutions, revues) |
+| 1–2 | `extract_works.extract_snapshot(date)` | extraction complète d'un snapshot OpenAlex (articles, institutions, revues) |
+| — | `extract_works.force_extract_works()` (tâche `/compute` `extract_works`) | ré-extraction des works d'un snapshot existant, notamment après une évolution du schéma |
 | 3 | `disciplines.build_disciplines()` | topics OpenAlex → disciplines ERC |
 | 4 | `top_journals.compute_top_journals()` | revues de tête par discipline (SJR) |
 | 5 | `top10_citations.compute_top10()` | top 10 % des articles les plus cités |
@@ -71,9 +72,12 @@ curl -X POST http://<hôte>/compute -d '{}'     # toute la chaîne (sans contrô
 curl -X POST http://<hôte>/compute -d '{"steps": ["publications", "prix_disciplines", "viviers", "publish"]}'
 curl -X POST http://<hôte>/compute -d '{"start": "indicators", "end": "publish"}'
 curl -X POST http://<hôte>/compute -d '{"steps": ["viviers"], "params": {"viviers": {"annee_debut": 2016, "out_suffix": "_2016"}}}'
+curl -X POST http://<hôte>/compute -d '{"steps": ["force_extract_works"]}'
 curl -X POST http://<hôte>/compute -d '{"steps": ["publish_mongo"]}'
 curl http://<hôte>/tasks/<task_id>
 ```
+
+`force_extract_works` relit tous les fichiers du manifest du snapshot sélectionné et remplace les sorties `works/` et `work_inst/` en place. Cette tâche est manuelle (absente de la chaîne par défaut) et ne crée pas de snapshot ni ne relance les calculs en aval.
 
 Fichier facultatif de corrections du sélecteur d'établissements : copier
 `config/etablissements_dashboard.csv.example` en `config/etablissements_dashboard.csv`.

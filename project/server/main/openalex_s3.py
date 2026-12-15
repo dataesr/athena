@@ -373,8 +373,8 @@ def extract_file(url: str, sql: str, outputs: dict, prepare=None, retries: int =
                     f"SELECT count(*) FROM read_parquet('{tmp}')").fetchone()[0]
                 tmps.append((tmp, f))
             con.close()
-            for tmp, f in tmps:        # renommage seulement quand toutes les sorties sont écrites
-                tmp.rename(f)
+            for tmp, f in tmps:        # remplacement seulement quand toutes les sorties sont écrites
+                tmp.replace(f)
             return lignes
         except Exception as e:
             if attempt == retries:
