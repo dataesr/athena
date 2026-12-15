@@ -867,7 +867,7 @@ def _calculer_impact_publications(resultat, data_dir, normalise):
                 CREATE TEMP TABLE cible AS
                 SELECT DISTINCT l.inst_id, l.anc_ror AS entite_id
                 FROM lin_ok l
-                JOIN institutions i ON i.inst_id = l.anc_inst_id
+                JOIN read_parquet('{lineage_files[0].as_posix()}') i ON i.inst_id = l.anc_inst_id
                 WHERE l.anc_ror IS NOT NULL AND l.anc_ror <> ''
                   AND i.country_code IN ({pays_fr})
                   AND l.anc_ror NOT IN ({exclusions})
